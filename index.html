@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Chore checker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffd52e">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chores">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12201f);--ink:light-dark(#12302f,#eef6f2);--soft:light-dark(#4c6563,#a9c0bb);--sun:light-dark(#ffd52e,#f2c417);--teal:light-dark(#00695f,#5fd3c3);--onteal:light-dark(#fff,#07211e);--red:light-dark(#c9331a,#ff9079);--line:light-dark(#d5dfdc,#31474440);--panel:light-dark(#eef5f2,#1b2f2d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.tab,.num{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600;line-height:1.08;margin:0}
+p{margin:0}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--sun);color:#12302f}
+header .in{padding-top:18px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top h1{font-size:22px}
+.tabs{display:flex;gap:6px;margin-top:16px}
+.tab{flex:1;max-width:260px;font-size:clamp(22px,6vw,32px);padding:12px 16px 14px;border:0;border-radius:18px 18px 0 0;background:#0000001a;color:#12302f;cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+button,.btn{font:700 17px/1.2 "Nunito Sans",system-ui,sans-serif;min-height:46px;padding:11px 18px;border-radius:14px;border:0;cursor:pointer;background:var(--teal);color:var(--onteal);display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.q,.btn.q{background:var(--panel);color:var(--ink)}
+header button.q{background:#0000001a;color:#12302f}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.sum{padding-block:22px 16px}
+.sum h2{font-size:clamp(28px,7vw,42px)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{border-radius:22px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.pic{height:132px;position:relative;color:#12302f}
+.pic{overflow:hidden}.pic svg{overflow:visible;width:100%;height:100%;display:block}
+.stamp{position:absolute;right:14px;top:14px;background:#00695f;color:#fff;border-radius:99px;padding:6px 14px;font-weight:700}
+.card>div:last-child{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h3{font-size:24px}
+.card p{color:var(--soft)}
+.card button{margin-top:auto}.card button.q{background:var(--bg)}
+.week{padding-block:34px 48px}
+.week h2{font-size:24px;margin-bottom:14px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+#week>div{background:var(--panel);border-radius:14px;padding:10px 2px}
+#week .full{background:var(--teal);color:var(--onteal)}
+#week .num{font-size:20px;display:block}
+#week span{font-size:14px}
+.note{color:var(--soft);font-size:15px}
+#warn{background:var(--red);color:light-dark(#fff,#2a0b04);padding-block:10px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100vw);max-width:none;max-height:100dvh;border-radius:24px}
+dialog::backdrop{background:#0b1a19cc}
+@media(max-width:760px){dialog{width:100vw;height:100dvh;border-radius:0;margin:0}}
+.box{padding:18px max(16px,3vw) 28px;display:grid;gap:16px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar h2{font-size:28px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 150px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+#shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#shots:empty{display:none}
+#shots button{padding:0;aspect-ratio:3/4;overflow:hidden;position:relative;background:var(--panel)}
+#shots img{width:100%;height:100%;object-fit:cover}
+#shots span{position:absolute;bottom:6px;left:6px;right:6px;background:#0b1a19cc;color:#fff;border-radius:8px;font-size:14px;padding:4px}
+ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.checks li{display:grid;grid-template-columns:92px 1fr;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.checks b{color:var(--teal)}.checks .no b{color:var(--red)}.checks .maybe b{color:var(--soft)}
+.checks small{display:block;color:var(--soft);font-size:15px}
+.verdict{font:600 26px/1.15 Fredoka,sans-serif}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moves button{flex-direction:column;background:var(--panel);color:var(--ink);padding:10px 4px;font-size:15px}
+.moves .num{font-size:22px}
+.moves [aria-pressed=true]{background:var(--sun);color:#12302f}
+.stage{position:relative;background:#0b1a19;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:58dvh;width:100%}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
+#big{position:absolute;left:14px;top:8px;font-size:clamp(80px,24vw,150px);line-height:1;color:#ffd52e;text-shadow:0 2px 10px #000}
+#hint{position:absolute;left:0;right:0;bottom:0;background:#0b1a19d9;color:#fff;padding:12px 16px;font-weight:700;font-size:19px;text-align:center}
+label.f{display:grid;gap:5px;font-weight:700}
+input[type=text],input[type=number],select,textarea{font:400 16px/1.45 "Nunito Sans",system-ui,sans-serif;width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--soft);background:var(--bg);color:var(--ink);min-height:46px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:16px 0 0;display:grid;gap:12px}
+#pin{-webkit-text-security:disc;font-size:24px;letter-spacing:.3em}#pinMsg{color:var(--red);font-weight:700;min-height:1.5em}
+#deck{background:var(--sun);color:#12302f;border-radius:22px;padding:22px;display:grid;gap:14px}#played{font-size:clamp(72px,22vw,130px);line-height:1}#playGoal{font-size:22px;font-weight:700}
+#track{height:16px;border-radius:9px;background:#0000001f;overflow:hidden}#playBar{height:100%;width:0;background:#00695f;border-radius:9px}#hearing{font-weight:700;font-size:19px;min-height:3em}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}.proof img{width:100%;border-radius:14px;display:block}.proof:empty{display:none}
+.asks{display:grid;gap:16px}.ask{display:grid;gap:8px}.row.end{margin-top:auto}
+legend{font:600 21px/1.2 Fredoka,sans-serif;float:left;width:100%}
+.today{display:flex;justify-content:space-between;align-items:center;gap:10px}
+:root{--k0:light-dark(#00907c,#1fa394);--k1:light-dark(#d9482b,#e0643f)}
+.tools{display:flex;gap:8px}.top button{padding:10px 13px;font-size:15px}
+.sum p{font-size:19px;margin-top:6px}
+.pts{position:absolute;left:14px;top:14px;background:#fff;color:#12302f;border-radius:99px;padding:6px 14px;font-weight:700}.pts.won{background:#ffd52e}
+#board{margin-top:40px;background:var(--panel);border-radius:26px;padding:clamp(18px,3.500vw,34px);display:grid;gap:18px}
+#board h2,#trophies h2{font-size:clamp(26px,6vw,36px)}
+#spans{display:flex;gap:4px;background:var(--bg);border-radius:14px;padding:4px;max-width:380px;width:100%}
+#spans button{flex:1;background:none;color:var(--ink);min-height:44px;border-radius:11px}#spans [aria-pressed=true]{background:var(--sun);color:#12302f}
+#scores{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.score{display:grid;gap:2px}.score .num{font-size:clamp(36px,10.500vw,84px);line-height:1}
+.who{font-weight:700;font-size:19px;display:flex;align-items:center;gap:8px}.who i{width:16px;height:16px;border-radius:5px;flex:none}
+.s0 .who i,i.s0{background:var(--k0)}.s1 .who i,i.s1{background:var(--k1)}i.s2{background:#8a6fc9}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}
+#plot{position:relative;display:flex;gap:2px;height:210px;padding-left:44px}
+#plot button{flex:1;padding:0;background:none;color:var(--ink);min-height:0;border-radius:8px;display:flex;flex-direction:column;font-weight:400;font-size:14px;position:relative}
+#plot button:hover,#plot button:focus-visible{background:light-dark(#0000000d,#ffffff12)}
+.bars{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--soft);min-height:0}
+.bars i{flex:0 1 20px;border-radius:4px 4px 0 0}
+#plot button>span:last-child{height:28px;line-height:28px}
+.grid{position:absolute;left:0;right:0;top:0;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}.grid.half{top:91px}.grid span{position:absolute;top:0}
+#read{margin-top:6px}
+#versus{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#versus th,#versus td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+#versus th:first-child{text-align:left}#versus thead th{font-weight:700}#versus .hi{font-weight:700;color:var(--teal)}
+#trophies{padding-bottom:56px}#trophies>p{margin:6px 0 16px}
+#badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:12px}
+#badges>div{background:var(--panel);border-radius:20px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:15px}
+#badges b{font:600 19px/1.15 Fredoka,sans-serif;margin-top:6px}#badges>div:not(.got) .medal{background:light-dark(#cfdad6,#33494650);}#badges>div:not(.got) .medal path{fill:light-dark(#8fa39e,#7d938e)}
+.yes{margin-top:auto;font-weight:700;color:var(--teal)}.prog{margin-top:auto;width:100%;color:var(--soft);font-size:14px;padding-top:6px}
+.track{display:block;height:8px;border-radius:5px;background:light-dark(#d3dedb,#33494690);overflow:hidden;margin-bottom:3px}.track i{display:block;height:100%;background:var(--teal)}
+.medal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffd52e;box-shadow:inset 0 0 0 5px #00000018}.medal svg{width:46px;height:46px}.medal path{fill:#12302f}
+.medal.flame{background:#ff9a76}.medal.book{background:#f9c3d5}.medal.note{background:#b9d2ff}.medal.drop{background:#a9def0}.medal.gem{background:#d9c8f2}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;pointer-events:none;z-index:9}
+#toast{position:fixed;z-index:10;left:50%;top:12vh;transform:translateX(-50%);width:min(420px,calc(100vw - 32px));max-height:80vh;overflow:auto;background:#ffd52e;color:#12302f;border-radius:26px;padding:22px;text-align:center;display:grid;gap:8px;box-shadow:0 12px 40px #0007;cursor:pointer}
+.gain{font-size:clamp(38px,11vw,54px);line-height:1}#toast p{font-weight:700;font-size:18px}
+.new{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border-radius:18px;padding:10px 12px}.new b,.new span{display:block}.new .medal{display:grid}
+@media(prefers-reduced-motion:no-preference){#toast{animation:drop .45s cubic-bezier(.3,1.600,.5,1)}@keyframes drop{from{transform:translate(-50%,-40px) scale(.7);opacity:0}}}
+@media(min-width:761px){dialog{width:min(860px,94vw)}.stage{aspect-ratio:4/3;max-height:62dvh}#cards{gap:20px}.pic{height:150px}}
+#homeTip{background:var(--panel);border-radius:18px;padding:16px 18px;margin:18px 0 0;font-weight:700}
+button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.stamp{animation:pop .3s}@keyframes pop{from{transform:scale(.4)}}}
+</style></head><body>
+<header><div class="in">
+ <div class="top"><h1>Chore checker</h1><div class="tools"><button class="q" id="sound">Sound on</button><button class="q" id="openSetup">Parents</button></div></div>
+ <div class="tabs" role="tablist" id="tabs"></div>
+</div></header>
+<div id="warn" hidden><p class="in" id="warnText"></p></div>
+<main class="in">
+ <p id="homeTip" hidden></p>
+ <section class="sum"><h2 id="headline">Loading today's chores</h2><p id="todayPts"></p></section>
+ <section id="cards"></section>
+ <section id="board">
+  <h2 id="lead">Scoreboard</h2>
+  <div id="spans" role="group" aria-label="Scoreboard period"><button type="button" data-span="week">Week</button><button type="button" data-span="month">Month</button><button type="button" data-span="year">Year</button></div>
+  <div id="scores"></div>
+  <div class="two"><div><div id="plot"></div><p id="read" class="note" aria-live="polite"></p></div><table id="versus"></table></div>
+ </section>
+ <section class="week"><h2>Last seven days</h2><div id="week"></div></section>
+ <section id="trophies"><h2 id="badgeTitle">Achievements</h2><p id="badgeSum" class="note"></p><div id="badges"></div></section>
+</main>
+
+<div id="toast" role="status" hidden></div>
+
+<dialog id="photoDlg" aria-labelledby="photoTitle"><div class="box">
+ <div class="bar"><h2 id="photoTitle"></h2><button class="q" data-close>Close</button></div>
+ <p id="photoAsk"></p>
+ <div id="shots"></div>
+ <div class="row" id="adders">
+  <label class="btn">Take a photo<input type="file" id="snap" accept="image/*" capture="environment"></label>
+  <label class="btn q">Choose photos<input type="file" id="pick" accept="image/*" multiple></label>
+ </div>
+ <button id="check" disabled>Check my work</button>
+ <div id="result" aria-live="polite"></div>
+ <p class="note" id="photoNote">Photos stay on this device for a parent to look at. They are deleted once a parent decides, or after a week.</p>
+</div></dialog>
+
+<dialog id="moveDlg" aria-labelledby="moveTitle"><div class="box">
+ <div class="bar"><h2 id="moveTitle">Exercise</h2><button class="q" data-close>Close</button></div>
+ <div class="moves" id="moves"></div>
+ <p id="how"></p>
+ <div class="stage" id="stage" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas><div id="big" class="num">0</div><div id="hint" aria-live="polite"></div></div>
+ <p id="moveMsg" aria-live="polite" hidden></p>
+ <div class="row">
+  <button id="live">Start live camera</button>
+  <button class="q" id="flip" hidden>Switch camera</button>
+  <button class="q" id="stop" hidden>Stop</button>
+  <label class="btn q" id="filmLabel">Count from a video<input type="file" id="film" accept="video/*"></label>
+ </div>
+ <p class="note">Counting happens on this device. The video isn't sent anywhere or saved.</p>
+</div></dialog>
+
+<dialog id="listenDlg" aria-labelledby="listenTitle"><div class="box">
+ <div class="bar"><h2 id="listenTitle"></h2><button class="q" data-close>Close</button></div>
+ <p id="listenHow"></p>
+ <div id="deck"><div><span class="num" id="played">0:00</span> <span id="playGoal"></span></div><div id="track"><div id="playBar"></div></div><p id="hearing" aria-live="polite"></p></div>
+ <p class="note" id="awakeTip" hidden>This iPad may lock itself while you play, which stops the clock. Tap the screen now and then, or turn off auto-lock in Settings.</p>
+ <div class="row"><button id="listen">Start listening</button><button id="listenStop" hidden>Stop</button><button class="q" id="askParent">Ask a parent instead</button></div>
+ <p class="note">Listening happens on this device. The sound isn't recorded, saved or sent anywhere.</p>
+</div></dialog>
+
+<dialog id="pinDlg" aria-labelledby="pinTitle"><form class="box" id="pinForm" autocomplete="off">
+ <div class="bar"><h2 id="pinTitle">Parent PIN</h2><button type="button" class="q" data-close>Close</button></div>
+ <label class="f"><span id="pinAsk"></span><input type="text" id="pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+ <p id="pinMsg" aria-live="polite"></p>
+ <button type="submit" id="pinGo">Unlock</button>
+</form></dialog>
+
+<dialog id="setupDlg" aria-labelledby="setupTitle"><div class="box">
+ <div class="bar"><h2 id="setupTitle">Parents</h2><button class="q" data-close>Close</button></div>
+ <form id="form" class="box" style="padding:0"></form>
+</div></dialog>
+<script src="home.js"></script>
+<script src="reps.js"></script>
+<script src="listen.js"></script>
+<script src="game.js"></script>
+<script src="party.js"></script>
+<script src="app.js"></script>
+</body></html>

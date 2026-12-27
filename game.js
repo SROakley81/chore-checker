@@ -1,0 +1,77 @@
+// Points, tallies and achievements, all worked out from which chores were done on which day.
+// days = { "2026-12-27": { homework: 30, room: 10, bonus: 0 }, ... } for one child.
+(function (root) {
+  const POINTS = { photo: 10, moves: 30, approve: 30, listen: 30 }, BONUS = 20;
+  const pointsOf = c => c.points ?? POINTS[c.type] ?? 10;
+  const pad = n => String(n).padStart(2, "0");
+  const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const date = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+  const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const monday = d => plus(d, -((d.getDay() + 6) % 7));
+  const sum = day => Object.values(day || {}).reduce((a, b) => a + b, 0);
+
+  // One day's points. The bonus is for finishing every chore on the list that day.
+  function dayScore(set, entryOf, k) {
+    const due = set.chores.filter(c => !c.since || c.since <= k), out = {};
+    for (const c of set.chores) { const e = entryOf(c.id); out[c.id] = e?.done ? e.pts ?? pointsOf(c) : 0; }
+    out.bonus = due.length && due.every(c => entryOf(c.id)?.done) ? set.bonus ?? BONUS : 0;
+    return out;
+  }
+
+  // A week, month or year: its days, and the groups that its chart shows. back = 1 is the one before.
+  function period(kind, now, back = 0) {
+    const days = (a, b) => { const r = []; for (let d = a; d <= b; d = plus(d, 1)) r.push(key(d)); return r; };
+    const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    if (kind === "week") {
+      const a = plus(monday(noon), -7 * back), all = days(a, plus(a, 6));
+      return { days: all, groups: all.map(k => ({ label: date(k).toLocaleDateString(undefined, { weekday: "short" }), name: date(k).toLocaleDateString(undefined, { weekday: "long" }), days: [k] })) };
+    }
+    if (kind === "month") {
+      const a = new Date(noon.getFullYear(), noon.getMonth() - back, 1, 12), all = days(a, new Date(a.getFullYear(), a.getMonth() + 1, 0, 12)), groups = [];
+      for (let i = 0; i < all.length; i += 7) { const g = all.slice(i, i + 7), t = `${i + 1}–${i + g.length}`; groups.push({ label: g.length > 1 ? t : String(i + 1), name: `${a.toLocaleDateString(undefined, { month: "long" })} ${g.length > 1 ? t : i + 1}`, days: g }); }
+      return { days: all, groups };
+    }
+    const y = noon.getFullYear() - back, groups = [];
+    for (let m = 0; m < 12; m++) { const a = new Date(y, m, 1, 12); groups.push({ label: a.toLocaleDateString(undefined, { month: "narrow" }), name: a.toLocaleDateString(undefined, { month: "long" }), days: days(a, new Date(y, m + 1, 0, 12)) }); }
+    return { days: groups.flatMap(g => g.days), groups };
+  }
+  const total = (days, list) => list.reduce((s, k) => s + sum(days[k]), 0);
+
+  function facts(set, days, rivals, now) {
+    const keys = Object.keys(days).filter(k => sum(days[k]) > 0).sort(), times = id => keys.filter(k => days[k][id] > 0).length;
+    const f = { points: total(days, keys), chores: 0, clean: 0, homework: times("homework"), music: times("music"), moves: times("moves"), full: times("bonus"), streak: 0, run: 0, musicWeek: 0, wins: 0 };
+    const clean = set.chores.filter(c => c.type === "photo").map(c => c.id), weeks = {};
+    let prev = null, run = 0, all = 0;
+    for (const k of keys) {
+      const did = Object.entries(days[k]).filter(([id, p]) => id !== "bonus" && p > 0);
+      f.chores += did.length; f.clean += did.filter(([id]) => clean.includes(id)).length;
+      const next = prev && key(plus(date(prev), 1)) === k;
+      run = next ? run + 1 : 1; f.streak = Math.max(f.streak, run);
+      all = days[k].bonus > 0 ? (next ? all + 1 : 1) : 0; f.run = Math.max(f.run, all);
+      const w = weeks[key(monday(date(k)))] ??= { music: 0, pts: 0 }; w.music += days[k].music > 0 ? 1 : 0; w.pts += sum(days[k]);
+      f.musicWeek = Math.max(f.musicWeek, w.music); prev = k;
+    }
+    // The streak still going: it survives until a whole day is missed.
+    const t = key(now), y = key(plus(date(t), -1)); f.current = prev === t || prev === y ? run : 0;
+    const thisWeek = key(monday(date(t)));
+    for (const [w, v] of Object.entries(weeks)) if (w < thisWeek) {
+      const list = Array.from({ length: 7 }, (_, i) => key(plus(date(w), i)));
+      if (rivals.length && rivals.every(r => total(r, list) < v.pts)) f.wins++;
+    }
+    return f;
+  }
+  const BADGES = [
+    ["first", "First chore", "Finish a chore", "chores", 1, "star"], ["chores50", "Super helper", "Finish 50 chores", "chores", 50, "star"], ["chores250", "Legend of the house", "Finish 250 chores", "chores", 250, "star"],
+    ["full1", "Clean sweep", "Finish every chore in one day", "full", 1, "tick"], ["run3", "Hat-trick", "Finish every chore 3 days in a row", "run", 3, "tick"], ["run7", "Perfect week", "Finish every chore 7 days in a row", "run", 7, "tick"],
+    ["streak5", "On a roll", "Do a chore 5 days in a row", "streak", 5, "flame"], ["streak30", "Unstoppable", "Do a chore 30 days in a row", "streak", 30, "flame"],
+    ["home10", "Homework hero", "Finish homework 10 times", "homework", 10, "book"], ["home50", "Brainiac", "Finish homework 50 times", "homework", 50, "book"],
+    ["band5", "Band practice", "Play music 5 days in one week", "musicWeek", 5, "note"], ["music30", "Rock star", "Finish music practice 30 times", "music", 30, "note"],
+    ["fit10", "Strong start", "Finish exercise 10 times", "moves", 10, "bolt"], ["fit50", "Super athlete", "Finish exercise 50 times", "moves", 50, "bolt"],
+    ["clean25", "Sparkle squad", "Finish 25 cleaning chores", "clean", 25, "drop"],
+    ["win1", "Week winner", "Win a week on points", "wins", 1, "cup"], ["win10", "Champion", "Win 10 weeks on points", "wins", 10, "cup"],
+    ["pts500", "500 club", "Earn 500 points", "points", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "points", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "points", 10000, "gem"]
+  ].map(([id, name, how, fact, goal, icon]) => ({ id, name, how, fact, goal, icon }));
+  const badges = f => BADGES.map(b => ({ ...b, now: Math.min(f[b.fact], b.goal), got: f[b.fact] >= b.goal }));
+  const api = { POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
+  if (typeof module === "object" && module.exports) module.exports = api; else root.Game = api;
+})(typeof self === "object" ? self : this);

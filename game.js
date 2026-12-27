@@ -16,12 +16,15 @@
   // Chores added after the first version: the set-up version that brought each one, and the chore it goes after.
   const LATER = [
     { v: 2, after: "litter", chore: { id: "dogs", type: "approve", pic: "dog", title: "Feed dogs", ask: "Feed the dogs, then ask a parent to approve it.", points: 10, since: "2026-12-27" } },
-    { v: 3, after: "jacks", chore: { id: "walk", type: "approve", pic: "walk", title: "Go for a walk with Mom and Dad", ask: "Go for a walk together, then ask a parent to approve it.", points: 30, since: "2026-12-27" } }
+    { v: 3, after: "jacks", chore: { id: "walk", type: "approve", pic: "walk", title: "Go for a walk with Mom and Dad", ask: "Go for a walk together, then ask a parent to approve it.", points: 30, since: "2026-12-27" } },
+    // Weekly extras: they count once from Monday to Sunday, and never towards the full-day bonus.
+    { v: 4, chore: { id: "stairs", type: "photo", pic: "stairs", weekly: true, title: "Vacuum stairs", ask: "Take one photo of all the stairs and one close up of a few steps.", checks: ["The steps look vacuumed, with no crumbs, dust or hair", "Nothing is left lying on the stairs"], points: 10 } },
+    { v: 4, chore: { id: "basement", type: "photo", pic: "basement", weekly: true, title: "Vacuum basement", ask: "Take two photos of the floor, from opposite sides of the room.", checks: ["The floor looks vacuumed, with no crumbs, dust or hair", "Nothing is left lying on the floor that should be put away"], points: 20 } }
   ];
   // A set-up saved by an older version gets each later chore once.
   function upgrade(set) {
     const s = threeMoves(set), chores = [...s.chores]; let v = s.v || 1;
-    for (const l of LATER) if (l.v > v) {
+    for (const l of LATER) if (l.v > (s.v || 1)) {
       v = l.v; if (chores.some(c => c.id === l.chore.id)) continue;
       chores.splice(chores.findIndex(c => c.id === l.after) + 1 || chores.length, 0, l.chore);
     }
@@ -41,9 +44,12 @@
     return { ...rest, ...Object.fromEntries(THREE.map(([id], i) => [id, third(moves, i)])) };
   }
 
-  // One day's points. The bonus is for finishing every chore on the list that day.
+  const daily = set => set.chores.filter(c => !c.weekly);
+  // The days of k's week so far, newest first.
+  const weekSoFar = k => { const out = []; for (let d = date(k), a = monday(d); d >= a; d = plus(d, -1)) out.push(key(d)); return out; };
+  // One day's points. The bonus is for finishing every daily chore on the list that day.
   function dayScore(set, entryOf, k) {
-    const due = set.chores.filter(c => !c.since || c.since <= k), out = {};
+    const due = daily(set).filter(c => !c.since || c.since <= k), out = {};
     for (const c of set.chores) { const e = entryOf(c.id); out[c.id] = e?.done ? e.pts ?? pointsOf(c) : 0; }
     out.bonus = due.length && due.every(c => entryOf(c.id)?.done) ? set.bonus ?? BONUS : 0;
     return out;
@@ -71,7 +77,7 @@
   function facts(set, days, rivals, now) {
     const keys = Object.keys(days).filter(k => sum(days[k]) > 0).sort(), times = id => keys.filter(k => days[k][id] > 0).length;
     const f = { points: total(days, keys), chores: 0, clean: 0, homework: times("homework"), music: times("music"), moves: keys.filter(k => THREE.every(([id]) => days[k][id] > 0)).length, full: times("bonus"), streak: 0, run: 0, musicWeek: 0, wins: 0 };
-    const clean = ["room", "dishes", "litter"], weeks = {};
+    const clean = ["room", "dishes", "litter", "stairs", "basement"], weeks = {};
     let prev = null, run = 0, all = 0;
     for (const k of keys) {
       const did = Object.entries(days[k]).filter(([id, p]) => id !== "bonus" && p > 0);
@@ -93,7 +99,7 @@
   }
   const BADGES = [
     ["first", "First chore", "Finish a chore", "chores", 1, "star"], ["chores50", "Super helper", "Finish 50 chores", "chores", 50, "star"], ["chores250", "Legend of the house", "Finish 250 chores", "chores", 250, "star"],
-    ["full1", "Clean sweep", "Finish every chore in one day", "full", 1, "tick"], ["run3", "Hat-trick", "Finish every chore 3 days in a row", "run", 3, "tick"], ["run7", "Perfect week", "Finish every chore 7 days in a row", "run", 7, "tick"],
+    ["full1", "Clean sweep", "Finish every daily chore in one day", "full", 1, "tick"], ["run3", "Hat-trick", "Finish every daily chore 3 days in a row", "run", 3, "tick"], ["run7", "Perfect week", "Finish every daily chore 7 days in a row", "run", 7, "tick"],
     ["streak5", "On a roll", "Do a chore 5 days in a row", "streak", 5, "flame"], ["streak30", "Unstoppable", "Do a chore 30 days in a row", "streak", 30, "flame"],
     ["home10", "Homework hero", "Finish homework 10 times", "homework", 10, "book"], ["home50", "Brainiac", "Finish homework 50 times", "homework", 50, "book"],
     ["band5", "Band practice", "Play music 5 days in one week", "musicWeek", 5, "note"], ["music30", "Rock star", "Finish music practice 30 times", "music", 30, "note"],
@@ -103,6 +109,6 @@
     ["pts500", "500 club", "Earn 500 points", "points", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "points", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "points", 10000, "gem"]
   ].map(([id, name, how, fact, goal, icon]) => ({ id, name, how, fact, goal, icon }));
   const badges = f => BADGES.map(b => ({ ...b, now: Math.min(f[b.fact], b.goal), got: f[b.fact] >= b.goal }));
-  const api = { upgrade, oldEntry, split, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
+  const api = { upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
   if (typeof module === "object" && module.exports) module.exports = api; else root.Game = api;
 })(typeof self === "object" ? self : this);

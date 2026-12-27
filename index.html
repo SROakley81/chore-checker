@@ -31,8 +31,9 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .sum{padding-block:22px 16px}
+#extra{margin-top:30px}#extra h2{font-size:24px}#extra p{margin:6px 0 14px}
 .sum h2{font-size:clamp(28px,7vw,42px)}
-#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+#cards,#extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .card{border-radius:22px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
 .pic{height:132px;position:relative;color:#12302f}
 .pic{overflow:hidden}.pic svg{overflow:visible;width:100%;height:100%;display:block}
@@ -121,7 +122,7 @@ legend{font:600 21px/1.2 Fredoka,sans-serif;float:left;width:100%}
 .gain{font-size:clamp(38px,11vw,54px);line-height:1}#toast p{font-weight:700;font-size:18px}
 .new{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border-radius:18px;padding:10px 12px}.new b,.new span{display:block}.new .medal{display:grid}
 @media(prefers-reduced-motion:no-preference){#toast{animation:drop .45s cubic-bezier(.3,1.600,.5,1)}@keyframes drop{from{transform:translate(-50%,-40px) scale(.7);opacity:0}}}
-@media(min-width:761px){dialog{width:min(860px,94vw)}.stage{aspect-ratio:4/3;max-height:62dvh}#cards{gap:20px}.pic{height:150px}}
+@media(min-width:761px){dialog{width:min(860px,94vw)}.stage{aspect-ratio:4/3;max-height:62dvh}#cards,#extras{gap:20px}.pic{height:150px}}
 #homeTip{background:var(--panel);border-radius:18px;padding:16px 18px;margin:18px 0 0;font-weight:700}
 button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 [hidden]{display:none!important}
@@ -136,6 +137,7 @@ button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
  <p id="homeTip" hidden></p>
  <section class="sum"><h2 id="headline">Loading today's chores</h2><p id="todayPts"></p></section>
  <section id="cards"></section>
+ <section id="extra" hidden><h2>Weekly extras</h2><p>Optional, for more points. Each one counts once a week.</p><div id="extras"></div></section>
  <section id="board">
   <h2 id="lead">Scoreboard</h2>
   <div id="spans" role="group" aria-label="Scoreboard period"><button type="button" data-span="week">Week</button><button type="button" data-span="month">Month</button><button type="button" data-span="year">Year</button></div>

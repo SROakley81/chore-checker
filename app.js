@@ -25,12 +25,15 @@ const MOVES = {
   jacks: { name: "Jumping jacks", how: "Stand the iPad up and step back until your whole body fits. Hands above your head, feet wide, then back together." }
 };
 const DOG = floor => `<path fill="${floor}" d="M-900 104h2100v28H-900z"/><path fill="#a8653c" d="M112 40q28-20 56 0l5 36q-10 24-33 24t-33-24z"/><path fill="#6b3a22" d="M112 38q-22-2-24 24 0 20 12 22 12-8 14-32zM168 38q22-2 24 24 0 20-12 22-12-8-14-32z"/><ellipse cx="140" cy="76" rx="17" ry="14" fill="#f3dcc4"/><ellipse cx="140" cy="69" rx="7" ry="5" fill="#2b1a12"/><circle cx="127" cy="54" r="4.500" fill="#2b1a12"/><circle cx="153" cy="54" r="4.500" fill="#2b1a12"/><path fill="#7a3b2e" d="M108 98q32-18 64 0z"/><path fill="#c9331a" d="M98 97h84l9 25H89z"/>`;
+const VAC = (x, y, turn, c) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path stroke="#33284a" stroke-width="6" stroke-linecap="round" fill="none" d="M0 0V-84q0-8 9-8"/><rect x="-10" y="-52" width="20" height="38" rx="9" fill="${c}"/><rect x="-6" y="-44" width="12" height="14" rx="5" fill="#fff" opacity=".7"/></g>`;
 const PIC = {
   bed: ["#ffb3a1", '<path fill="#e8826b" d="M-900 104h2100v28H-900z"/><path fill="#7a3b2e" d="M66 38h12v74H66zM222 62h12v50h-12z"/><path fill="#fff" d="M78 66h144v28H78z"/><rect x="82" y="50" width="42" height="22" rx="10" fill="#ffe9e2"/><path fill="#00695f" d="M128 64h70q24 0 24 24v8h-94z"/><path fill="#00857a" d="M128 64h16v32h-16z"/>'],
   plate: ["#a9def0", '<path fill="#6fbcd6" d="M-900 104h2100v28H-900z"/><circle cx="140" cy="62" r="46" fill="#fff"/><circle cx="140" cy="62" r="29" fill="#e3f1f5"/><path d="M118 52q8-14 24-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="196" y="76" width="54" height="30" rx="7" fill="#ffd52e"/><path fill="#00695f" d="M196 83q0-7 7-7h40q7 0 7 7v3h-54z"/><circle cx="200" cy="44" r="9" fill="#fff" opacity=".8"/><circle cx="218" cy="28" r="5" fill="#fff" opacity=".8"/>'],
   cat: ["#d9c8f2", '<path fill="#b49bdc" d="M-900 104h2100v28H-900z"/><path fill="#33284a" d="M128 84V34l14 12h20l14-12v50z"/><circle cx="143" cy="58" r="4" fill="#ffd52e"/><circle cx="161" cy="58" r="4" fill="#ffd52e"/><path d="M176 84q34 0 30-34" stroke="#33284a" stroke-width="9" fill="none" stroke-linecap="round"/><path fill="#fff" d="M92 76q58-14 120 0v8H92z"/><path fill="#00695f" d="M84 82h136l-9 34H93z"/>'],
   dog: ["#ffe9a8", '<circle cx="222" cy="34" r="20" fill="#ff9a56"/><path stroke="#ff9a56" stroke-width="5" stroke-linecap="round" d="M222 4v-6M252 34h7M243 13l5-5M201 13l-5-5M243 55l5 5"/>' + DOG("#f0c95c")],
   walk: ["#cfeaf5", '<path fill="#8fc27e" d="M-900 104h2100v28H-900z"/><path fill="#f3dcc4" d="M-900 110h2100v8H-900z"/><path fill="#7a3b2e" d="M247 70h8v38h-8z"/><circle cx="251" cy="54" r="26" fill="#00695c"/><circle cx="236" cy="66" r="15" fill="#00695c"/><g fill="none" stroke-linecap="round"><path stroke="#7a3b2e" stroke-width="6" d="M121 56L143 78L156 84M199 56L178 78L164 84"/><circle cx="117" cy="37" r="11" fill="#7a3b2e"/><path stroke="#2a2d5c" stroke-width="11" d="M117 76L103 110M117 76L131 110"/><path stroke="#c9331a" stroke-width="19" d="M117 62V76"/><circle cx="160" cy="60" r="8" fill="#7a3b2e"/><path stroke="#00695c" stroke-width="8" d="M160 87L150 110M160 87L170 110"/><path stroke="#ffd52e" stroke-width="13" d="M160 77V87"/><circle cx="203" cy="41" r="11" fill="#7a3b2e"/><path stroke="#2a2d5c" stroke-width="11" d="M203 78L190 110M203 78L216 110"/><path stroke="#9b7bd0" stroke-width="18" d="M203 64V78"/></g>'],
+  stairs: ["#cdeedd", '<path fill="#8fcfae" d="M-900 104h2100v28H-900z"/><path fill="#fff" d="M62 112V96h42V78h42V60h42V42h400v70z"/><path fill="#c9331a" d="M62 96h42v6H62zM104 78h42v6h-42zM146 60h42v6h-42zM188 42h400v6H188z"/>' + VAC(134, 72, 16, "#00857a") + '<path fill="#33284a" d="M106 72h32q4 0 4 4v2h-40q0-6 4-6z"/>'],
+  basement: ["#e6ddd0", '<path fill="#c2ad92" d="M-900 104h2100v28H-900z"/><rect x="104" y="12" width="56" height="28" rx="4" fill="#7a3b2e"/><path fill="#a9def0" d="M109 17h21v18h-21zM134 17h21v18h-21z"/><path fill="#7a3b2e" d="M50 62h50v46H50z"/><path fill="#ffb3a1" d="M55 67h40v16H55zM55 87h40v16H55z"/><ellipse cx="190" cy="116" rx="74" ry="9" fill="#9b7bd0"/>' + VAC(206, 108, 24, "#c9331a") + '<path fill="#33284a" d="M168 107h40q5 0 5 5v4h-50q0-9 5-9z"/>'],
   situps: ["#ffc9a3", '<g transform="translate(22)"><path fill="#ef9f6b" d="M-900 104h2100v28H-900z"/><path fill="#00695f" d="M66 104h176v8H66z"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"><path stroke="#00695f" d="M130 97l36-36 26 36h12"/><path stroke="#d9482b" d="M130 95L106 56"/><path stroke="#7a3b2e" stroke-width="9" d="M108 60l22 2-14-26"/></g><circle cx="102" cy="33" r="14" fill="#7a3b2e"/></g>'],
   pushups: ["#c4e3b5", '<g transform="translate(34)"><path fill="#98c684" d="M-900 104h2100v28H-900z"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"><path stroke="#00695f" d="M150 73l68 27"/><path stroke="#c9331a" d="M106 57l46 17"/><path stroke="#7a3b2e" stroke-width="10" d="M106 60v42h-8"/></g><circle cx="84" cy="44" r="14" fill="#7a3b2e"/></g>'],
   jacks: ["#ffe27a", '<path fill="#eebc2b" d="M-900 112h2100v20H-900z"/><circle cx="150" cy="30" r="13" fill="#7a3b2e"/><g fill="none" stroke-linecap="round" stroke-width="12"><path stroke="#c9331a" d="M150 52v28"/><path stroke="#7a3b2e" d="M150 54l-34-34M150 54l34-34"/><path stroke="#00695f" d="M150 80l-28 28M150 80l28 28"/></g>'],
@@ -49,6 +52,11 @@ const daysAgo = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate
 const today = () => dayKey(new Date());
 const idOf = (chore, k = kid, d = today()) => `${d}.${k}.${chore}`;
 const entry = (chore, k, d) => log.get(idOf(chore, k, d)) || Game.oldEntry(log.get(idOf("moves", k, d)), chore, set.chores.find(c => c.id === chore)?.goal) || {};
+// Where a chore stands now. A weekly extra stands on whichever day this week it was done or sent to a parent.
+function standing(c, k = kid) {
+  if (c.weekly) for (const is of ["done", "asked"]) for (const d of Game.weekSoFar(today())) { const e = entry(c.id, k, d); if (e[is]) return { e, d }; }
+  return { e: entry(c.id, k), d: today() };
+}
 const warn = t => { $("warn").hidden = !t; $("warnText").textContent = t || ""; };
 
 let queue = Promise.resolve();
@@ -99,7 +107,7 @@ function cheer(k, { won, gain, bonus }) {
   t.replaceChildren(
     el("div", { className: "num gain", textContent: gain > 0 ? `+${gain} points` : fresh.length > 1 ? "New achievements" : "New achievement" }),
     el("p", { textContent: titles.length ? `${name}: ${titles.join(", ")} done!` : `Well done, ${name}!` }),
-    ...(bonus ? [el("p", { textContent: `Every chore finished. That includes a ${bonus}-point bonus!` })] : []),
+    ...(bonus ? [el("p", { textContent: `Every daily chore finished. That includes a ${bonus}-point bonus!` })] : []),
     ...fresh.slice(0, 4).map(b => el("div", { className: "new" }, medal(b), el("div", {}, el("b", { textContent: b.name }), el("span", { textContent: b.how })))));
   host.append(t); t.hidden = false;
   clearTimeout(toastOff); toastOff = setTimeout(hideToast, fresh.length || bonus ? 8000 : 5000);
@@ -146,7 +154,7 @@ function drawBoard() {
     }));
   const times = (a, id) => p.days.filter(d => a.days[d]?.[id] > 0).length, cell = (tag, t) => el(tag, { textContent: t });
   $("versus").replaceChildren(el("thead", {}, el("tr", {}, cell("th", "Times done"), ...all.map(a => cell("th", a.k.name)))),
-    el("tbody", {}, ...[...set.chores, { id: "bonus", title: "Every chore in a day" }].map(c => { const n = all.map(a => times(a, c.id)), hi = Math.max(...n); return el("tr", {}, cell("th", c.title), ...n.map(v => el("td", { textContent: v, className: v && v === hi && n.some(x => x < hi) ? "hi" : "" }))); })));
+    el("tbody", {}, ...[...set.chores, { id: "bonus", title: "All daily chores in a day" }].map(c => { const n = all.map(a => times(a, c.id)), hi = Math.max(...n); return el("tr", {}, cell("th", c.title), ...n.map(v => el("td", { textContent: v, className: v && v === hi && n.some(x => x < hi) ? "hi" : "" }))); })));
 }
 function drawBadges() {
   const { f, list } = badgesOf(kid), name = set.kids.find(k => k.id === kid).name;
@@ -168,20 +176,21 @@ function draw() {
   if (!ready) return;
   const n = waiting().length;
   $("openSetup").textContent = n ? `Parents: ${n} to approve` : "Parents";
-  const left = set.chores.filter(c => !entry(c.id).done).length, name = set.kids.find(k => k.id === kid).name;
+  const left = Game.daily(set).filter(c => !entry(c.id).done).length, name = set.kids.find(k => k.id === kid).name;
   $("headline").textContent = left === 0 ? `All done today, ${name}!` : `${name} has ${left} ${left === 1 ? "chore" : "chores"} left`;
   const now = scoreOf(kid, today()), bonus = set.bonus ?? Game.BONUS;
-  $("todayPts").textContent = `${Game.sum(now)} points today.${now.bonus || !bonus ? "" : ` Finish everything for ${bonus} bonus points.`}`;
-  $("cards").replaceChildren(...set.chores.map(card)); drawBoard(); drawBadges();
+  $("todayPts").textContent = `${Game.sum(now)} points today.${now.bonus || !bonus ? "" : ` Finish every daily chore for ${bonus} bonus points.`}`;
+  $("cards").replaceChildren(...Game.daily(set).map(card));
+  const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawBoard(); drawBadges();
   $("week").replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(n => {
-    const d = daysAgo(n), due = set.chores.filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => entry(c.id, kid, dayKey(d)).done).length;
+    const d = daysAgo(n), due = Game.daily(set).filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => entry(c.id, kid, dayKey(d)).done).length;
     return el("div", { className: done === due.length ? "full" : "" },
       el("span", { textContent: n ? d.toLocaleDateString(undefined, { weekday: "short" }) : "Today" }),
       el("b", { className: "num", textContent: `${done}/${due.length}` }));
   }));
 }
 function card(c) {
-  const e = entry(c.id), pic = el("div", { className: "pic" }), [bg, art] = PIC[c.type === "listen" && player().instrument === "guitar" ? "guitar" : c.pic] || PIC.plate;
+  const { e, d } = standing(c), pic = el("div", { className: "pic" }), [bg, art] = PIC[c.type === "listen" && player().instrument === "guitar" ? "guitar" : c.pic] || PIC.plate;
   pic.style.background = bg;
   pic.innerHTML = `<svg viewBox="0 0 300 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${art}</svg>`;
   pic.append(el("div", { className: "pts" + (e.done ? " won" : ""), textContent: e.done ? `+${e.pts ?? Game.pointsOf(c)} points` : `${Game.pointsOf(c)} points` }));
@@ -191,13 +200,15 @@ function card(c) {
   else if (c.type === "listen" && !e.asked) text = `${playWhat(player())}: ${Math.floor((e.play?.secs || 0) / 60)} of ${c.minutes} minutes`;
   else text = e.asked ? "Waiting for a parent to approve." : e.note || c.ask;
   if (e.by === "parent" && e.done) text = HOME || c.type === "approve" || c.type === "listen" ? "Approved by a parent." : "Marked done by a parent.";
+  if (c.weekly && e.done) text += " This can be done again from Monday.";
   const box = (...x) => el("article", { className: "card" }, pic, el("div", {}, el("h3", { textContent: c.title }), el("p", { textContent: text }), ...x));
   if (c.type === "approve" || (c.type === "listen" && e.asked) || (HOME && c.type === "photo" && (e.asked || e.done))) {
     if (e.done) return box();
     return box(e.asked
-      ? el("div", { className: "row end" }, el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents }), el("button", { type: "button", className: "q", textContent: "Not done yet", onclick: () => record(c.id, e.play ? { play: e.play } : {}) }))
+      ? el("div", { className: "row end" }, el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents }), el("button", { type: "button", className: "q", textContent: "Not done yet", onclick: () => record(c.id, e.play ? { play: e.play } : {}, kid, d) }))
       : el("button", { type: "button", textContent: "I've done it", onclick: () => record(c.id, { asked: true, by: "kid" }) }));
   }
+  if (c.weekly && e.done) return box();
   const go = el("button", { type: "button", textContent: c.type === "moves" || c.type === "listen" ? (e.done ? "Do more" : e.count || e.play ? "Keep going" : "Start") : e.done ? "Check again" : e.at ? "Try again" : "Show my work",
     onclick: () => c.type === "moves" ? openMoves(c) : c.type === "listen" ? openListen(c) : openPhoto(c) });
   if (e.done) go.className = "q";
@@ -295,7 +306,7 @@ function judge(c, who, r) {
         el("b", { textContent: x.answer === "yes" ? "Yes" : x.answer === "no" ? "Not yet" : "Can't tell" }),
         el("span", {}, x.text, el("small", { textContent: x.why })))))]
       : [el("p", { textContent: String(r.photo_problem || "Make sure the whole area is in the picture and well lit.") })]));
-  if (!done && entry(c.id, who).done) return; // a second look never takes away a finished chore
+  if (!done && standing(c, who).e.done) return; // a second look never takes away a finished chore
   record(c.id, { done, by: "photo", note: done ? "Checked from your photos." : usable ? bad.why || bad.text : "Needs a clearer photo." }, who);
 }
 $("snap").onchange = e => addFiles(e.target);
@@ -584,13 +595,13 @@ function openSetup(draft) {
         : c.type === "listen" ? [field("Name", "t-" + c.id, c.title), field("Minutes of playing", "m-" + c.id, c.minutes, "input", "number")]
         : c.type === "approve" ? [field("Name", "t-" + c.id, c.title), field("What to do", "a-" + c.id, c.ask)]
         : [field("Name", "t-" + c.id, c.title), field("What photo to take", "a-" + c.id, c.ask), field("What done looks like, one point per line", "c-" + c.id, c.checks.join("\n"), "textarea")]))),
-    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every chore in a day", "p-all", set.bonus ?? Game.BONUS, "input", "number"),
+    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every daily chore", "p-all", set.bonus ?? Game.BONUS, "input", "number"),
       el("p", { className: "note", textContent: "New values count from the next chore. Points already earned stay as they are." })),
     el("button", { type: "submit", textContent: "Save set-up" }),
     el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...set.chores.map(c => {
       const b = el("button", { type: "button", className: "q" }), row = el("div", { className: "today" }, el("span", { textContent: c.title }), b);
-      const show = () => { b.textContent = entry(c.id).done ? "Undo done" : "Mark done"; };
-      b.onclick = () => { const e = entry(c.id); record(c.id, e.done ? { done: false, by: "parent", note: "A parent asked for another look." } : { ...(e.count ? { count: e.count } : {}), ...(e.play ? { play: e.play } : {}), done: true, by: "parent" }); show(); refresh(); };
+      const show = () => { b.textContent = standing(c).e.done ? "Undo done" : "Mark done"; };
+      b.onclick = () => { const { e, d } = standing(c); record(c.id, e.done ? { done: false, by: "parent", note: "A parent asked for another look." } : { ...(e.count ? { count: e.count } : {}), ...(e.play ? { play: e.play } : {}), done: true, by: "parent" }, kid, d); show(); refresh(); };
       show(); return row;
     })));
   if (draft) for (const [id, v] of draft) if ($(id)) $(id).value = v;

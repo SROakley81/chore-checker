@@ -93,6 +93,18 @@ function daysOf(k) {
   for (let n = 0; n < 7; n++) { const d = dayKey(daysAgo(n)); out[d] = scoreOf(k, d); } // the daily results are the freshest
   return out;
 }
+/* ---------- Money: payouts are kept apart from points, so the scoreboard only counts what was earned ---------- */
+const pays = new Map();
+const paysOf = k => [...pays.values()].filter(p => p.kid === k).sort((a, b) => b.at - a.at);
+const bankOf = k => Game.bank(set, daysOf(k), paysOf(k));
+const worthOf = () => `${Game.rateOf(set).toLocaleString()} points ${Game.rateOf(set) === 1 ? "makes" : "make"} $1.`;
+function savePay(p) { pays.set(p.id, p); draw(); save("pay/" + p.id, p); }
+function drawBank() {
+  const b = bankOf(kid), last = paysOf(kid).find(p => !p.undone);
+  $("bank").hidden = false; $("bankWho").textContent = `${set.kids.find(k => k.id === kid).name}'s money`; $("bankNow").textContent = Game.dollars(b.cents);
+  $("bankNote").textContent = [b.left < 0 ? `Paid ${(-b.left).toLocaleString()} points ahead, so new points fill that first.` : `${b.left.toLocaleString()} points to cash in.`, worthOf(),
+    last ? `Last paid ${Game.dollars(last.cents)} on ${new Date(last.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })}.` : ""].filter(Boolean).join(" ");
+}
 const badgesOf = k => { const f = Game.facts(set, daysOf(k), set.kids.filter(x => x.id !== k).map(x => daysOf(x.id)), new Date()); return { f, list: Game.badges(f) }; };
 
 /* ---------- Celebrations ---------- */
@@ -181,7 +193,7 @@ function draw() {
   const now = scoreOf(kid, today()), bonus = set.bonus ?? Game.BONUS;
   $("todayPts").textContent = `${Game.sum(now)} points today.${now.bonus || !bonus ? "" : ` Finish every daily chore for ${bonus} bonus points.`}`;
   $("cards").replaceChildren(...Game.daily(set).map(card));
-  const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawBoard(); drawBadges();
+  const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawBank(); drawBoard(); drawBadges();
   $("week").replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(n => {
     const d = daysAgo(n), due = Game.daily(set).filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => entry(c.id, kid, dayKey(d)).done).length;
     return el("div", { className: done === due.length ? "full" : "" },
@@ -574,7 +586,26 @@ function approvals() {
   });
   return rows.length ? rows : [el("p", { textContent: "Nothing is waiting for you." })];
 }
-const refresh = () => { $("approvals")?.replaceChildren(...approvals()); };
+const refresh = () => { $("approvals")?.replaceChildren(...approvals()); $("money")?.replaceChildren(...money()); };
+// Payouts. The page only keeps the record: the parent hands over the money.
+const typed = new Map();
+function money() {
+  return set.kids.map(k => {
+    const b = bankOf(k.id), full = (b.cents / 100).toFixed(2), note = el("p", { className: "note" });
+    const amount = el("input", { type: "text", inputMode: "decimal", value: typed.get(k.id) ?? full, oninput: () => typed.set(k.id, amount.value), onkeydown: e => { if (e.key === "Enter") e.preventDefault(); } });
+    const pay = el("button", { type: "button", textContent: "Record payout", disabled: !b.cents, onclick() {
+      const t = amount.value.trim().replace(/^\$/, ""), cents = Math.round(Number(t) * 100), now = bankOf(k.id);
+      if (!/^\d*\.?\d{0,2}$/.test(t) || !(cents > 0)) { note.textContent = "Type an amount, such as 5 or 2.50."; return; }
+      if (cents > now.cents) { note.textContent = `${k.name} has ${Game.dollars(now.cents)} to collect, so pay that or less.`; return; }
+      const at = Date.now(); typed.delete(k.id);
+      savePay({ id: `${k.id}.${at}`, kid: k.id, at, cents, points: Game.pointsFor(set, cents, now.left) }); refresh();
+    } });
+    return el("div", { className: "ask" }, el("p", {}, el("b", { textContent: `${k.name}: ${Game.dollars(b.cents)} to collect` }), ` (${b.left.toLocaleString()} points). Paid out so far: ${Game.dollars(b.paid)}.`),
+      el("div", { className: "row pay" }, el("label", { className: "f" }, `Pay ${k.name}, in dollars`, amount), pay), note,
+      ...paysOf(k.id).filter(p => !p.undone).slice(0, 5).map(p => el("div", { className: "today" }, el("span", { textContent: `Paid ${Game.dollars(p.cents)} on ${new Date(p.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })}` }),
+        el("button", { type: "button", className: "q", textContent: "Undo", onclick() { savePay({ ...p, undone: true }); refresh(); } }))));
+  });
+}
 
 /* ---------- Set-up ---------- */
 function field(label, id, value, tag = "input", type = "text") {
@@ -586,17 +617,19 @@ function choose(label, id, value, options) {
   return el("label", { className: "f" }, label, s);
 }
 function openSetup(draft) {
+  typed.clear();
   const f = $("form"), name = set.kids.find(k => k.id === kid).name;
   f.replaceChildren(
     el("fieldset", {}, el("legend", { textContent: "Waiting for your approval" }), el("div", { id: "approvals", className: "asks" }, ...approvals())),
+    el("fieldset", {}, el("legend", { textContent: "Money" }), el("p", { className: "note", textContent: "Hand over the money, then record it here. Paying out never changes the scoreboard." }), el("div", { id: "money", className: "asks" }, ...money())),
     el("fieldset", {}, el("legend", { textContent: "Children" }), ...set.kids.flatMap((k, i) => [field(`Name on tab ${i + 1}`, "n-" + k.id, k.name), choose(`Instrument on tab ${i + 1}`, "i-" + k.id, k.instrument || "any", [["guitar", "Guitar"], ["piano", "Piano"], ["any", "Any instrument"]])])),
     ...set.chores.map(c => el("fieldset", {}, el("legend", { textContent: c.title }),
       ...(c.type === "moves" ? [field("How many", "g-" + c.id, c.goal, "input", "number")]
         : c.type === "listen" ? [field("Name", "t-" + c.id, c.title), field("Minutes of playing", "m-" + c.id, c.minutes, "input", "number")]
         : c.type === "approve" ? [field("Name", "t-" + c.id, c.title), field("What to do", "a-" + c.id, c.ask)]
         : [field("Name", "t-" + c.id, c.title), field("What photo to take", "a-" + c.id, c.ask), field("What done looks like, one point per line", "c-" + c.id, c.checks.join("\n"), "textarea")]))),
-    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every daily chore", "p-all", set.bonus ?? Game.BONUS, "input", "number"),
-      el("p", { className: "note", textContent: "New values count from the next chore. Points already earned stay as they are." })),
+    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every daily chore", "p-all", set.bonus ?? Game.BONUS, "input", "number"), field("Points that make one dollar", "p-rate", Game.rateOf(set), "input", "number"),
+      el("p", { className: "note", textContent: "New values count from the next chore. Points already earned stay as they are. A new dollar rate counts for all points that aren't paid out yet." })),
     el("button", { type: "submit", textContent: "Save set-up" }),
     el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...set.chores.map(c => {
       const b = el("button", { type: "button", className: "q" }), row = el("div", { className: "today" }, el("span", { textContent: c.title }), b);
@@ -613,7 +646,7 @@ $("form").onsubmit = e => {
   const val = id => $(id).value.trim();
   const worth = (id, old) => { const v = val(id); return v === "" || !(Number(v) >= 0) ? old : Math.min(1000, Math.round(Number(v))); };
   set = {
-    v: set.v, bonus: worth("p-all", set.bonus ?? Game.BONUS),
+    v: set.v, rate: worth("p-rate", Game.rateOf(set)) || Game.rateOf(set), bonus: worth("p-all", set.bonus ?? Game.BONUS),
     kids: set.kids.map(k => ({ ...k, name: val("n-" + k.id) || k.name, instrument: $("i-" + k.id).value })),
     chores: set.chores.map(c => c.type === "moves"
       ? { ...c, goal: Math.max(1, Math.round(Number(val("g-" + c.id))) || c.goal) }
@@ -652,11 +685,12 @@ async function boot() {
   claude?.use?.("sample").then(async s => { sample = s; const l = await s?.limits().catch(() => null); if (l?.images?.maxCount) maxShots = Math.min(3, l.images.maxCount); }).catch(() => {});
   db = await Promise.race([Promise.resolve(claude?.use?.("db")).catch(() => null), new Promise(r => setTimeout(r, 15000, null))]) || null;
   if (!db) { lock = null; warn("Progress can't be saved here, so it will be lost when you close the page."); show(); return; }
-  let late = setTimeout(() => warn("Still trying to load saved progress."), 10000), gotSet = false, gotLog = false, gotTally = false;
-  const settled = s => { if (s && !s.metadata.fromCache) { clearTimeout(late); warn(""); } if (gotSet && gotLog && gotTally) { show(); draw(); greet(); } };
+  let late = setTimeout(() => warn("Still trying to load saved progress."), 10000), gotSet = false, gotLog = false, gotTally = false, gotPay = false;
+  const settled = s => { if (s && !s.metadata.fromCache) { clearTimeout(late); warn(""); } if (gotSet && gotLog && gotTally && gotPay) { show(); draw(); greet(); } };
   const lost = () => { clearTimeout(late); warn("Saved progress can't be loaded right now. Reload the page to try again."); db = null; show(); };
   db.doc("settings/main").onSnapshot(s => { if (s.exists || !s.metadata.fromCache) { gotSet = true; if (s.exists) set = Game.upgrade(s.data()); settled(s); } }, lost);
   db.collection("tally").onSnapshot(q => { gotTally = true; tally.clear(); for (const d of q.docs) tally.set(d.id, d.data()); settled(q); }, lost);
+  db.collection("pay").onSnapshot(q => { gotPay = true; pays.clear(); for (const d of q.docs) pays.set(d.id, d.data()); settled(q); if ($("setupDlg").open) refresh(); }, lost);
   db.collection("cheer").onSnapshot(q => { if (q.metadata.fromCache) return; cheers.clear(); for (const d of q.docs) cheers.set(d.id, d.data()); cheersReady = true; greet(); }, () => {});
   db.doc("settings/lock").onSnapshot(s => { if (s.exists) lock = s.data(); else if (!s.metadata.fromCache) lock = null; }, () => {});
   db.collection("log").where("date", ">=", dayKey(daysAgo(6))).onSnapshot(q => { gotLog = true; log = new Map(q.docs.map(d => [d.id, d.data()])); settled(q); if ($("setupDlg").open) refresh(); }, lost);

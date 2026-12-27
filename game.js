@@ -74,6 +74,15 @@
   }
   const total = (days, list) => list.reduce((s, k) => s + sum(days[k]), 0);
 
+  // Points turn into money at `rate` points to the dollar. A payout uses points up here, but never on the scoreboard.
+  const RATE = 100, rateOf = set => set.rate > 0 ? set.rate : RATE;
+  function bank(set, days, payouts) {
+    const earned = total(days, Object.keys(days)), live = payouts.filter(p => !p.undone), left = earned - live.reduce((s, p) => s + p.points, 0);
+    return { earned, left, cents: Math.max(0, Math.floor(left * 100 / rateOf(set) + 1e-9)), paid: live.reduce((s, p) => s + p.cents, 0) };
+  }
+  const pointsFor = (set, cents, left) => Math.min(left, Math.ceil(cents * rateOf(set) / 100 - 1e-9));
+  const dollars = cents => "$" + (cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   function facts(set, days, rivals, now) {
     const keys = Object.keys(days).filter(k => sum(days[k]) > 0).sort(), times = id => keys.filter(k => days[k][id] > 0).length;
     const f = { points: total(days, keys), chores: 0, clean: 0, homework: times("homework"), music: times("music"), moves: keys.filter(k => THREE.every(([id]) => days[k][id] > 0)).length, full: times("bonus"), streak: 0, run: 0, musicWeek: 0, wins: 0 };
@@ -109,6 +118,6 @@
     ["pts500", "500 club", "Earn 500 points", "points", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "points", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "points", 10000, "gem"]
   ].map(([id, name, how, fact, goal, icon]) => ({ id, name, how, fact, goal, icon }));
   const badges = f => BADGES.map(b => ({ ...b, now: Math.min(f[b.fact], b.goal), got: f[b.fact] >= b.goal }));
-  const api = { upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
+  const api = { bank, pointsFor, dollars, rateOf, upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
   if (typeof module === "object" && module.exports) module.exports = api; else root.Game = api;
 })(typeof self === "object" ? self : this);

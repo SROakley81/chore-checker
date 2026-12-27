@@ -32,6 +32,8 @@ button:disabled{opacity:.5;cursor:default}
 .btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .sum{padding-block:22px 16px}
 #extra{margin-top:30px}#extra h2{font-size:24px}#extra p{margin:6px 0 14px}
+#bank{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;background:var(--panel);border-radius:22px;padding:14px 20px;margin-bottom:18px}#bank div{display:grid}#bank .num{font-size:38px;color:var(--teal)}#bank p{margin:0;flex:1 1 240px}
+.row.pay{align-items:end}
 .sum h2{font-size:clamp(28px,7vw,42px)}
 #cards,#extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .card{border-radius:22px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
@@ -136,6 +138,7 @@ button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
 <main class="in">
  <p id="homeTip" hidden></p>
  <section class="sum"><h2 id="headline">Loading today's chores</h2><p id="todayPts"></p></section>
+ <section id="bank" hidden><div><b id="bankWho"></b><span class="num" id="bankNow"></span></div><p id="bankNote"></p></section>
  <section id="cards"></section>
  <section id="extra" hidden><h2>Weekly extras</h2><p>Optional, for more points. Each one counts once a week.</p><div id="extras"></div></section>
  <section id="board">

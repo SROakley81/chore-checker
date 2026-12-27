@@ -13,12 +13,20 @@
   // Exercise used to be one chore, "moves", for all three. These read what was saved then as three chores with a third of the points each.
   const THREE = [["situps", "Sit-ups", 20], ["pushups", "Push-ups", 10], ["jacks", "Jumping jacks", 30]];
   const third = (pts, i) => Math.floor((pts + 2 - i) / 3);
-  const DOGS = { id: "dogs", type: "approve", pic: "dog", title: "Feed dogs", ask: "Feed the dogs, then ask a parent to approve it.", points: 10, since: "2026-12-27" };
-  // A set-up saved by an older version gets the chores that were added later, once. Version 2 added the dogs.
+  // Chores added after the first version: the set-up version that brought each one, and the chore it goes after.
+  const LATER = [
+    { v: 2, after: "litter", chore: { id: "dogs", type: "approve", pic: "dog", title: "Feed dogs", ask: "Feed the dogs, then ask a parent to approve it.", points: 10, since: "2026-12-27" } },
+    { v: 3, after: "jacks", chore: { id: "walk", type: "approve", pic: "walk", title: "Go for a walk with Mom and Dad", ask: "Go for a walk together, then ask a parent to approve it.", points: 30, since: "2026-12-27" } }
+  ];
+  // A set-up saved by an older version gets each later chore once.
   function upgrade(set) {
-    const s = threeMoves(set); if ((s.v || 1) >= 2) return s;
-    const at = s.chores.findIndex(c => c.id === "litter") + 1 || s.chores.length, add = s.chores.some(c => c.id === "dogs") ? [] : [DOGS];
-    return { ...s, v: 2, chores: [...s.chores.slice(0, at), ...add, ...s.chores.slice(at)] };
+    const s = threeMoves(set), chores = [...s.chores]; let v = s.v || 1;
+    for (const l of LATER) if (l.v > v) {
+      v = l.v; if (chores.some(c => c.id === l.chore.id)) continue;
+      chores.splice(chores.findIndex(c => c.id === l.after) + 1 || chores.length, 0, l.chore);
+    }
+    // Version 3 also shortened music from 30 to 20 minutes. A time a parent chose is left alone.
+    return { ...s, v, chores: (s.v || 1) < 3 ? chores.map(c => c.id === "music" && c.minutes === 30 ? { ...c, minutes: 20 } : c) : chores };
   }
   const threeMoves = set => ({ ...set, chores: set.chores.flatMap(c => c.type === "moves" && c.goals
     ? THREE.map(([id, title, goal], i) => ({ id, type: "moves", pic: id, title, goal: c.goals[id] ?? goal, points: third(c.points ?? 30, i), ...(c.since ? { since: c.since } : {}) })) : [c]) });

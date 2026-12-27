@@ -42,5 +42,7 @@
     const show = () => { tip.textContent = !installed && "standalone" in navigator ? "To put this on the Home Screen, tap the Share button, then Add to Home Screen. Do that before you set it up." : !store["settings/main"] ? "Parents: tap the Parents button to choose a PIN and add the children's names." : ""; tip.hidden = !tip.textContent; };
     show(); listeners.add(show);
   });
+  // When a new version has arrived, show it straight away, unless someone is in the middle of something.
+  if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener("controllerchange", () => { if (!document.querySelector("dialog[open]")) location.reload(); }, { once: true });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })(self);

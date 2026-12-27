@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
 /* ---------- What the chores are, until a parent saves a different set-up ---------- */
-const START = {
+const START = Game.upgrade({
   kids: [{ id: "k1", name: "Kid 1", instrument: "any" }, { id: "k2", name: "Kid 2", instrument: "any" }],
   chores: [
     { id: "room", type: "photo", pic: "bed", title: "Clean room", ask: "Take one photo from the doorway and one of the bed and floor.",
@@ -12,21 +12,27 @@ const START = {
       checks: ["The sink is empty of dishes and food", "No dirty dishes are left on the counter or stove", "The counter is wiped clean"] },
     { id: "litter", type: "photo", pic: "cat", title: "Clean litter box", ask: "Take a photo looking straight down into the box.",
       checks: ["No clumps or waste are left in the litter", "There is enough litter to cover the bottom", "The floor around the box is swept"] },
-    { id: "moves", type: "moves", pic: "jump", title: "Exercise", goals: { situps: 20, pushups: 10, jacks: 30 } },
+    { id: "situps", type: "moves", pic: "situps", title: "Sit-ups", goal: 20 },
+    { id: "pushups", type: "moves", pic: "pushups", title: "Push-ups", goal: 10 },
+    { id: "jacks", type: "moves", pic: "jacks", title: "Jumping jacks", goal: 30 },
     { id: "homework", type: "approve", pic: "book", title: "Homework", ask: "Finish your homework, then ask a parent to approve it." },
     { id: "music", type: "listen", pic: "keys", title: "Play music", minutes: 30 }
   ]
-};
+});
 const MOVES = {
   situps: { name: "Sit-ups", how: "Put the iPad on the floor, side-on to you. Lie down with knees bent, then sit all the way up. Half sit-ups don't count." },
   pushups: { name: "Push-ups", how: "Put the iPad on the floor, side-on to you or in front. Bend your elbows until your chest is low, then push back up." },
   jacks: { name: "Jumping jacks", how: "Stand the iPad up and step back until your whole body fits. Hands above your head, feet wide, then back together." }
 };
+const DOG = floor => `<path fill="${floor}" d="M-900 104h2100v28H-900z"/><path fill="#a8653c" d="M112 40q28-20 56 0l5 36q-10 24-33 24t-33-24z"/><path fill="#6b3a22" d="M112 38q-22-2-24 24 0 20 12 22 12-8 14-32zM168 38q22-2 24 24 0 20-12 22-12-8-14-32z"/><ellipse cx="140" cy="76" rx="17" ry="14" fill="#f3dcc4"/><ellipse cx="140" cy="69" rx="7" ry="5" fill="#2b1a12"/><circle cx="127" cy="54" r="4.500" fill="#2b1a12"/><circle cx="153" cy="54" r="4.500" fill="#2b1a12"/><path fill="#7a3b2e" d="M108 98q32-18 64 0z"/><path fill="#c9331a" d="M98 97h84l9 25H89z"/>`;
 const PIC = {
   bed: ["#ffb3a1", '<path fill="#e8826b" d="M-900 104h2100v28H-900z"/><path fill="#7a3b2e" d="M66 38h12v74H66zM222 62h12v50h-12z"/><path fill="#fff" d="M78 66h144v28H78z"/><rect x="82" y="50" width="42" height="22" rx="10" fill="#ffe9e2"/><path fill="#00695f" d="M128 64h70q24 0 24 24v8h-94z"/><path fill="#00857a" d="M128 64h16v32h-16z"/>'],
   plate: ["#a9def0", '<path fill="#6fbcd6" d="M-900 104h2100v28H-900z"/><circle cx="140" cy="62" r="46" fill="#fff"/><circle cx="140" cy="62" r="29" fill="#e3f1f5"/><path d="M118 52q8-14 24-15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="196" y="76" width="54" height="30" rx="7" fill="#ffd52e"/><path fill="#00695f" d="M196 83q0-7 7-7h40q7 0 7 7v3h-54z"/><circle cx="200" cy="44" r="9" fill="#fff" opacity=".8"/><circle cx="218" cy="28" r="5" fill="#fff" opacity=".8"/>'],
   cat: ["#d9c8f2", '<path fill="#b49bdc" d="M-900 104h2100v28H-900z"/><path fill="#33284a" d="M128 84V34l14 12h20l14-12v50z"/><circle cx="143" cy="58" r="4" fill="#ffd52e"/><circle cx="161" cy="58" r="4" fill="#ffd52e"/><path d="M176 84q34 0 30-34" stroke="#33284a" stroke-width="9" fill="none" stroke-linecap="round"/><path fill="#fff" d="M92 76q58-14 120 0v8H92z"/><path fill="#00695f" d="M84 82h136l-9 34H93z"/>'],
-  jump: ["#ffe27a", '<path fill="#eebc2b" d="M-900 112h2100v20H-900z"/><circle cx="150" cy="30" r="13" fill="#7a3b2e"/><g fill="none" stroke-linecap="round" stroke-width="12"><path stroke="#c9331a" d="M150 52v28"/><path stroke="#7a3b2e" d="M150 54l-34-34M150 54l34-34"/><path stroke="#00695f" d="M150 80l-28 28M150 80l28 28"/></g>'],
+  dog: ["#ffe9a8", '<circle cx="222" cy="34" r="20" fill="#ff9a56"/><path stroke="#ff9a56" stroke-width="5" stroke-linecap="round" d="M222 4v-6M252 34h7M243 13l5-5M201 13l-5-5M243 55l5 5"/>' + DOG("#f0c95c")],
+  situps: ["#ffc9a3", '<g transform="translate(22)"><path fill="#ef9f6b" d="M-900 104h2100v28H-900z"/><path fill="#00695f" d="M66 104h176v8H66z"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"><path stroke="#00695f" d="M130 97l36-36 26 36h12"/><path stroke="#d9482b" d="M130 95L106 56"/><path stroke="#7a3b2e" stroke-width="9" d="M108 60l22 2-14-26"/></g><circle cx="102" cy="33" r="14" fill="#7a3b2e"/></g>'],
+  pushups: ["#c4e3b5", '<g transform="translate(34)"><path fill="#98c684" d="M-900 104h2100v28H-900z"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"><path stroke="#00695f" d="M150 73l68 27"/><path stroke="#c9331a" d="M106 57l46 17"/><path stroke="#7a3b2e" stroke-width="10" d="M106 60v42h-8"/></g><circle cx="84" cy="44" r="14" fill="#7a3b2e"/></g>'],
+  jacks: ["#ffe27a", '<path fill="#eebc2b" d="M-900 112h2100v20H-900z"/><circle cx="150" cy="30" r="13" fill="#7a3b2e"/><g fill="none" stroke-linecap="round" stroke-width="12"><path stroke="#c9331a" d="M150 52v28"/><path stroke="#7a3b2e" d="M150 54l-34-34M150 54l34-34"/><path stroke="#00695f" d="M150 80l-28 28M150 80l28 28"/></g>'],
   book: ["#f9c3d5", '<path fill="#e795b0" d="M-900 104h2100v28H-900z"/><path fill="#00695f" d="M78 34h144v78H78z"/><path fill="#fff" d="M84 28q36-6 66 8v70q-30-14-66-8zM216 28q-36-6-66 8v70q30-14 66-8z"/><path d="M96 46q22-3 42 4M96 60q22-3 42 4M96 74q22-3 42 4M162 50q20-7 42-4M162 64q20-7 42-4" stroke="#9db5b2" stroke-width="4" fill="none" stroke-linecap="round"/><path stroke="#ffd52e" stroke-width="11" d="M184 98l42-54"/><path fill="#7a3b2e" d="M174 111l5.600-16.500 8.700 6.800z"/>'],
   keys: ["#b9d2ff", '<path fill="#8fb0ea" d="M-900 104h2100v28H-900z"/><path fill="#33284a" d="M66 58h168v58H66z"/><path fill="#fff" d="M74 74h152v36H74z"/><path d="M93 74v36M112 74v36M131 74v36M150 74v36M169 74v36M188 74v36M207 74v36" stroke="#33284a" stroke-width="2"/><path d="M93 74v21M112 74v21M150 74v21M169 74v21M188 74v21" stroke="#33284a" stroke-width="10"/><g fill="#c9331a"><ellipse cx="128" cy="44" rx="9" ry="7"/><ellipse cx="164" cy="38" rx="9" ry="7"/><path d="M132 44V14l41-6v30h-5V19l-31 5v20z"/></g>'],
   guitar: ["#b9d2ff", '<path fill="#8fb0ea" d="M-900 104h2100v28H-900z"/><g transform="rotate(-24 150 70)"><path fill="#7a3b2e" d="M150 62h104v13H150z"/><path fill="#33284a" d="M250 57h26v23h-26z"/><circle cx="104" cy="68" r="36" fill="#c9331a"/><circle cx="146" cy="68" r="27" fill="#c9331a"/><circle cx="136" cy="68" r="13" fill="#33284a"/><path fill="#33284a" d="M84 56h8v24h-8z"/><path d="M88 65h170M88 68.500h170M88 72h170" stroke="#ffe9e2" stroke-width="1.200"/></g>']
@@ -41,7 +47,7 @@ const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "
 const daysAgo = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return d; };
 const today = () => dayKey(new Date());
 const idOf = (chore, k = kid, d = today()) => `${d}.${k}.${chore}`;
-const entry = (chore, k, d) => log.get(idOf(chore, k, d)) || {};
+const entry = (chore, k, d) => log.get(idOf(chore, k, d)) || Game.oldEntry(log.get(idOf("moves", k, d)), chore, set.chores.find(c => c.id === chore)?.goal) || {};
 const warn = t => { $("warn").hidden = !t; $("warnText").textContent = t || ""; };
 
 let queue = Promise.resolve();
@@ -54,7 +60,7 @@ function write(job) {
 }
 function record(chore, data, k = kid, d = today()) {
   const id = idOf(chore, k, d), doc = { date: d, kid: k, chore, done: false, at: Date.now(), ...data };
-  const old = log.get(id), before = scoreOf(k, d);
+  const old = entry(chore, k, d), before = scoreOf(k, d);
   if (!doc.asked) HOME?.photos.drop(id).catch(() => {}); // photos are only kept while a parent still has to see them
   if (doc.done) doc.pts = old?.done && old.pts != null ? old.pts : Game.pointsOf(set.chores.find(c => c.id === chore));
   log.set(id, doc);
@@ -74,7 +80,7 @@ function keepTally(k, d, score) {
 }
 function daysOf(k) {
   const out = {};
-  for (const t of tally.values()) if (t.kid === k) Object.assign(out, t.days);
+  for (const t of tally.values()) if (t.kid === k) for (const d in t.days) out[d] = Game.split(t.days[d]);
   for (let n = 0; n < 7; n++) { const d = dayKey(daysAgo(n)); out[d] = scoreOf(k, d); } // the daily results are the freshest
   return out;
 }
@@ -180,7 +186,7 @@ function card(c) {
   pic.append(el("div", { className: "pts" + (e.done ? " won" : ""), textContent: e.done ? `+${e.pts ?? Game.pointsOf(c)} points` : `${Game.pointsOf(c)} points` }));
   if (e.done) pic.append(el("div", { className: "stamp", textContent: "Done" }));
   let text;
-  if (c.type === "moves") text = Object.keys(MOVES).map(m => `${Math.min((e.counts || {})[m] || 0, c.goals[m])}/${c.goals[m]} ${MOVES[m].name.toLowerCase()}`).join(", ");
+  if (c.type === "moves") text = `${Math.min(e.count || 0, c.goal)} of ${c.goal} ${MOVES[c.id].name.toLowerCase()}`;
   else if (c.type === "listen" && !e.asked) text = `${playWhat(player())}: ${Math.floor((e.play?.secs || 0) / 60)} of ${c.minutes} minutes`;
   else text = e.asked ? "Waiting for a parent to approve." : e.note || c.ask;
   if (e.by === "parent" && e.done) text = HOME || c.type === "approve" || c.type === "listen" ? "Approved by a parent." : "Marked done by a parent.";
@@ -191,7 +197,7 @@ function card(c) {
       ? el("div", { className: "row end" }, el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents }), el("button", { type: "button", className: "q", textContent: "Not done yet", onclick: () => record(c.id, e.play ? { play: e.play } : {}) }))
       : el("button", { type: "button", textContent: "I've done it", onclick: () => record(c.id, { asked: true, by: "kid" }) }));
   }
-  const go = el("button", { type: "button", textContent: c.type === "moves" || c.type === "listen" ? (e.done ? "Do more" : e.counts || e.play ? "Keep going" : "Start") : e.done ? "Check again" : e.at ? "Try again" : "Show my work",
+  const go = el("button", { type: "button", textContent: c.type === "moves" || c.type === "listen" ? (e.done ? "Do more" : e.count || e.play ? "Keep going" : "Start") : e.done ? "Check again" : e.at ? "Try again" : "Show my work",
     onclick: () => c.type === "moves" ? openMoves(c) : c.type === "listen" ? openListen(c) : openPhoto(c) });
   if (e.done) go.className = "q";
   return box(go);
@@ -295,23 +301,15 @@ $("snap").onchange = e => addFiles(e.target);
 $("pick").onchange = e => addFiles(e.target);
 
 /* ---------- Exercises ---------- */
-let move = "situps", net = null, run = null, facing = "user", counts = {};
-const goal = m => open.c.goals[m];
+let move = "situps", net = null, run = null, facing = "user", count = 0;
 function openMoves(c) {
-  open = { c, kid }; counts = { ...(entry(c.id).counts || {}) };
-  pickMove(Object.keys(MOVES).find(m => (counts[m] || 0) < c.goals[m]) || "situps");
+  open = { c, kid }; move = c.id; count = entry(c.id).count || 0;
+  $("moveTitle").textContent = c.title; $("how").textContent = MOVES[move].how; drawCount();
   msg(""); $("moveDlg").showModal();
 }
-function pickMove(m) {
-  move = m; $("how").textContent = MOVES[m].how; $("big").textContent = counts[m] || 0;
-  if (run) run.counter = Reps.counter(m, counts[m] || 0);
-  drawMoves();
-}
-function drawMoves() {
-  $("moves").replaceChildren(...Object.keys(MOVES).map(m => {
-    const b = el("button", { type: "button", onclick: () => pickMove(m) }, el("span", { className: "num", textContent: `${counts[m] || 0}/${goal(m)}` }), MOVES[m].name);
-    b.setAttribute("aria-pressed", m === move); return b;
-  }));
+function drawCount() {
+  $("big").textContent = count; $("moves").textContent = `${count} of ${open.c.goal}`;
+  $("moveBar").style.width = Math.min(100, count / open.c.goal * 100) + "%";
 }
 const msg = t => { $("moveMsg").hidden = !t; $("moveMsg").textContent = t || ""; };
 const script = src => new Promise((ok, no) => document.head.append(el("script", { src, onload: ok, onerror: () => no(new Error("script " + src)) })));
@@ -338,7 +336,7 @@ async function start(file) {
     const v = $("vid");
     if (file) { me.url = URL.createObjectURL(file); v.srcObject = null; v.src = me.url; }
     else {
-      keep.set("resume", "1"); // allowing the camera can reload the page
+      keep.set("resume", open.c.id); // allowing the camera can reload the page
       if (!navigator.mediaDevices?.getUserMedia) throw { name: "NotFoundError" };
       me.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
       keep.set("resume", "");
@@ -351,7 +349,7 @@ async function start(file) {
     await v.play();
     msg(""); $("stage").hidden = false; $("stage").classList.toggle("mirror", !file && facing === "user");
     $("live").hidden = true; $("stop").hidden = false; $("flip").hidden = !!file;
-    me.counter = Reps.counter(move, counts[move] || 0); me.hint = "";
+    me.counter = Reps.counter(move, count); me.hint = "";
     $("stage").scrollIntoView({ block: "center" });
     v.onended = () => { if (run === me) { stopRun(); msg("Video finished. Your count is saved."); } };
     loop(me, n, v);
@@ -388,25 +386,23 @@ function loop(me, n, v) {
   step();
 }
 function rep(n) {
-  const m = move; counts[m] = n; $("big").textContent = n; Party.play.rep(Math.min(1, n / goal(m))); drawMoves();
-  if (n !== goal(m)) return;
-  Party.play.goal(); keepCounts();
-  const next = Object.keys(MOVES).find(k => (counts[k] || 0) < goal(k)), me = run;
-  me.cheer = next ? `${MOVES[m].name} done! Next: ${MOVES[next].name.toLowerCase()}` : "All exercises done!";
+  count = n; Party.play.rep(Math.min(1, n / open.c.goal)); drawCount();
+  if (n !== open.c.goal) return;
+  keepCount(); // saves it, and the celebration has its own sound
+  const me = run; me.cheer = `${open.c.title} done!`;
   setTimeout(() => { if (run === me) me.cheer = ""; }, 5000);
-  if (next && !me.url) pickMove(next);
 }
-function keepCounts() {
+function keepCount() {
   const was = entry(open.c.id, open.kid);
-  if (JSON.stringify(was.counts || {}) === JSON.stringify(counts)) return;
-  record(open.c.id, { counts: { ...counts }, by: "camera", done: !!was.done || Object.keys(MOVES).every(m => (counts[m] || 0) >= goal(m)) }, open.kid);
+  if ((was.count || 0) === count) return;
+  record(open.c.id, { count, by: was.done ? was.by : "camera", done: !!was.done || count >= open.c.goal }, open.kid);
 }
 function stopRun() {
   if (run) {
     run.stream?.getTracks().forEach(t => t.stop());
     const v = $("vid"); v.onended = null; v.pause(); v.srcObject = null; v.removeAttribute("src"); v.load();
     if (run.url) URL.revokeObjectURL(run.url);
-    if (run.counter) keepCounts();
+    if (run.counter) keepCount();
     run = null;
   }
   $("stage").hidden = true; $("stop").hidden = $("flip").hidden = true; $("live").hidden = $("filmLabel").hidden = false; $("live").disabled = false;
@@ -583,7 +579,7 @@ function openSetup(draft) {
     el("fieldset", {}, el("legend", { textContent: "Waiting for your approval" }), el("div", { id: "approvals", className: "asks" }, ...approvals())),
     el("fieldset", {}, el("legend", { textContent: "Children" }), ...set.kids.flatMap((k, i) => [field(`Name on tab ${i + 1}`, "n-" + k.id, k.name), choose(`Instrument on tab ${i + 1}`, "i-" + k.id, k.instrument || "any", [["guitar", "Guitar"], ["piano", "Piano"], ["any", "Any instrument"]])])),
     ...set.chores.map(c => el("fieldset", {}, el("legend", { textContent: c.title }),
-      ...(c.type === "moves" ? Object.keys(MOVES).map(m => field(MOVES[m].name, `g-${m}`, c.goals[m], "input", "number"))
+      ...(c.type === "moves" ? [field("How many", "g-" + c.id, c.goal, "input", "number")]
         : c.type === "listen" ? [field("Name", "t-" + c.id, c.title), field("Minutes of playing", "m-" + c.id, c.minutes, "input", "number")]
         : c.type === "approve" ? [field("Name", "t-" + c.id, c.title), field("What to do", "a-" + c.id, c.ask)]
         : [field("Name", "t-" + c.id, c.title), field("What photo to take", "a-" + c.id, c.ask), field("What done looks like, one point per line", "c-" + c.id, c.checks.join("\n"), "textarea")]))),
@@ -593,7 +589,7 @@ function openSetup(draft) {
     el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...set.chores.map(c => {
       const b = el("button", { type: "button", className: "q" }), row = el("div", { className: "today" }, el("span", { textContent: c.title }), b);
       const show = () => { b.textContent = entry(c.id).done ? "Undo done" : "Mark done"; };
-      b.onclick = () => { const e = entry(c.id); record(c.id, e.done ? { done: false, by: "parent", note: "A parent asked for another look." } : { ...(e.counts ? { counts: e.counts } : {}), ...(e.play ? { play: e.play } : {}), done: true, by: "parent" }); show(); refresh(); };
+      b.onclick = () => { const e = entry(c.id); record(c.id, e.done ? { done: false, by: "parent", note: "A parent asked for another look." } : { ...(e.count ? { count: e.count } : {}), ...(e.play ? { play: e.play } : {}), done: true, by: "parent" }); show(); refresh(); };
       show(); return row;
     })));
   if (draft) for (const [id, v] of draft) if ($(id)) $(id).value = v;
@@ -605,10 +601,10 @@ $("form").onsubmit = e => {
   const val = id => $(id).value.trim();
   const worth = (id, old) => { const v = val(id); return v === "" || !(Number(v) >= 0) ? old : Math.min(1000, Math.round(Number(v))); };
   set = {
-    bonus: worth("p-all", set.bonus ?? Game.BONUS),
+    v: set.v, bonus: worth("p-all", set.bonus ?? Game.BONUS),
     kids: set.kids.map(k => ({ ...k, name: val("n-" + k.id) || k.name, instrument: $("i-" + k.id).value })),
     chores: set.chores.map(c => c.type === "moves"
-      ? { ...c, goals: Object.fromEntries(Object.keys(MOVES).map(m => [m, Math.max(1, Math.round(Number(val("g-" + m))) || c.goals[m])])) }
+      ? { ...c, goal: Math.max(1, Math.round(Number(val("g-" + c.id))) || c.goal) }
       : c.type === "listen" ? { ...c, title: val("t-" + c.id) || c.title, minutes: Math.min(300, Math.max(1, Math.round(Number(val("m-" + c.id))) || c.minutes)) }
       : c.type === "approve" ? { ...c, title: val("t-" + c.id) || c.title, ask: val("a-" + c.id) || c.ask }
       : { ...c, title: val("t-" + c.id) || c.title, ask: val("a-" + c.id) || c.ask, checks: val("c-" + c.id).split("\n").map(s => s.trim()).filter(Boolean).slice(0, 8) })
@@ -634,7 +630,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && run
 function show() {
   if (ready) return;
   ready = true; draw(); setTimeout(greet, 600);
-  const back = keep.get("resume"), c = set.chores.find(x => x.id === back || (back === "1" && x.type === "moves")); keep.set("resume", "");
+  const back = keep.get("resume"), c = set.chores.find(x => x.id === back); keep.set("resume", "");
   if (c?.type === "moves") { openMoves(c); msg("Tap “Start live camera” again to begin."); }
   if (c?.type === "listen") { openListen(c); heard("Tap Start listening again to begin."); }
 }
@@ -647,7 +643,7 @@ async function boot() {
   let late = setTimeout(() => warn("Still trying to load saved progress."), 10000), gotSet = false, gotLog = false, gotTally = false;
   const settled = s => { if (s && !s.metadata.fromCache) { clearTimeout(late); warn(""); } if (gotSet && gotLog && gotTally) { show(); draw(); greet(); } };
   const lost = () => { clearTimeout(late); warn("Saved progress can't be loaded right now. Reload the page to try again."); db = null; show(); };
-  db.doc("settings/main").onSnapshot(s => { if (s.exists || !s.metadata.fromCache) { gotSet = true; if (s.exists) set = s.data(); settled(s); } }, lost);
+  db.doc("settings/main").onSnapshot(s => { if (s.exists || !s.metadata.fromCache) { gotSet = true; if (s.exists) set = Game.upgrade(s.data()); settled(s); } }, lost);
   db.collection("tally").onSnapshot(q => { gotTally = true; tally.clear(); for (const d of q.docs) tally.set(d.id, d.data()); settled(q); }, lost);
   db.collection("cheer").onSnapshot(q => { if (q.metadata.fromCache) return; cheers.clear(); for (const d of q.docs) cheers.set(d.id, d.data()); cheersReady = true; greet(); }, () => {});
   db.doc("settings/lock").onSnapshot(s => { if (s.exists) lock = s.data(); else if (!s.metadata.fromCache) lock = null; }, () => {});

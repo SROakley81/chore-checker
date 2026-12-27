@@ -69,10 +69,7 @@ ul.checks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .checks b{color:var(--teal)}.checks .no b{color:var(--red)}.checks .maybe b{color:var(--soft)}
 .checks small{display:block;color:var(--soft);font-size:15px}
 .verdict{font:600 26px/1.15 Fredoka,sans-serif}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.moves button{flex-direction:column;background:var(--panel);color:var(--ink);padding:10px 4px;font-size:15px}
-.moves .num{font-size:22px}
-.moves [aria-pressed=true]{background:var(--sun);color:#12302f}
+.reps{background:var(--sun);color:#12302f;border-radius:18px;padding:12px 18px 10px}.reps .num{font-size:30px}.reps .track{margin-top:6px;background:#0000001f}.reps .track i{background:#00695f}
 .stage{position:relative;background:#0b1a19;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:58dvh;width:100%}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .stage.mirror video,.stage.mirror canvas{transform:scaleX(-1)}
@@ -166,7 +163,7 @@ button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
 
 <dialog id="moveDlg" aria-labelledby="moveTitle"><div class="box">
  <div class="bar"><h2 id="moveTitle">Exercise</h2><button class="q" data-close>Close</button></div>
- <div class="moves" id="moves"></div>
+ <div class="reps"><span class="num" id="moves"></span><div class="track"><i id="moveBar"></i></div></div>
  <p id="how"></p>
  <div class="stage" id="stage" hidden><video id="vid" playsinline muted></video><canvas id="cv"></canvas><div id="big" class="num">0</div><div id="hint" aria-live="polite"></div></div>
  <p id="moveMsg" aria-live="polite" hidden></p>

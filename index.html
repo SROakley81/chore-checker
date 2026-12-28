@@ -10,10 +10,12 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#12201f);--ink:light-dark(#12302f,#eef6f2);--soft:light-dark(#4c6563,#a9c0bb);--sun:light-dark(#ffd52e,#f2c417);--teal:light-dark(#00695f,#5fd3c3);--onteal:light-dark(#fff,#07211e);--red:light-dark(#c9331a,#ff9079);--line:light-dark(#d5dfdc,#31474440);--panel:light-dark(#eef5f2,#1b2f2d)}
+:root{--p0:#fff;--p1:#12302f;--p2:#4c6563;--p3:#ffd52e;--p4:#00695f;--p5:#fff;--p6:#c9331a;--p7:#d5dfdc;--p8:#eef5f2;--p9:#fff;--p10:#00907c;--p11:#d9482b;--p12:#0000000d;--p13:#cfdad6;--p14:#8fa39e;--p15:#d3dedb}
+@media(prefers-color-scheme:dark){:root{--p0:#12201f;--p1:#eef6f2;--p2:#a9c0bb;--p3:#f2c417;--p4:#5fd3c3;--p5:#07211e;--p6:#ff9079;--p7:#31474440;--p8:#1b2f2d;--p9:#2a0b04;--p10:#1fa394;--p11:#e0643f;--p12:#ffffff12;--p13:#33494650;--p14:#7d938e;--p15:#33494690}}
+:root{color-scheme:light dark;--bg:var(--p0);--ink:var(--p1);--soft:var(--p2);--sun:var(--p3);--teal:var(--p4);--onteal:var(--p5);--red:var(--p6);--line:var(--p7);--panel:var(--p8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
 h1,h2,h3,.tab,.num{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600;line-height:1.08;margin:0}
 p{margin:0}
 .in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
@@ -52,7 +54,7 @@ button:disabled{opacity:.5;cursor:default}
 #week .num{font-size:20px;display:block}
 #week span{font-size:14px}
 .note{color:var(--soft);font-size:15px}
-#warn{background:var(--red);color:light-dark(#fff,#2a0b04);padding-block:10px}
+#warn{background:var(--red);color:var(--p9);padding-block:10px}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100vw);max-width:none;max-height:100dvh;border-radius:24px}
 dialog::backdrop{background:#0b1a19cc}
 @media(max-width:760px){dialog{width:100vw;height:100dvh;border-radius:0;margin:0}}
@@ -88,7 +90,7 @@ fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:16px 0 0;dis
 .asks{display:grid;gap:16px}.ask{display:grid;gap:8px}.row.end{margin-top:auto}
 legend{font:600 21px/1.2 Fredoka,sans-serif;float:left;width:100%}
 .today{display:flex;justify-content:space-between;align-items:center;gap:10px}
-:root{--k0:light-dark(#00907c,#1fa394);--k1:light-dark(#d9482b,#e0643f)}
+:root{--k0:var(--p10);--k1:var(--p11)}
 .tools{display:flex;gap:8px}.top button{padding:10px 13px;font-size:15px}
 .sum p{font-size:19px;margin-top:6px}
 .pts{position:absolute;left:14px;top:14px;background:#fff;color:#12302f;border-radius:99px;padding:6px 14px;font-weight:700}.pts.won{background:#ffd52e}
@@ -103,7 +105,7 @@ legend{font:600 21px/1.2 Fredoka,sans-serif;float:left;width:100%}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}
 #plot{position:relative;display:flex;gap:2px;height:210px;padding-left:44px}
 #plot button{flex:1;padding:0;background:none;color:var(--ink);min-height:0;border-radius:8px;display:flex;flex-direction:column;font-weight:400;font-size:14px;position:relative}
-#plot button:hover,#plot button:focus-visible{background:light-dark(#0000000d,#ffffff12)}
+#plot button:hover,#plot button:focus-visible{background:var(--p12)}
 .bars{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--soft);min-height:0}
 .bars i{flex:0 1 20px;border-radius:4px 4px 0 0}
 #plot button>span:last-child{height:28px;line-height:28px}
@@ -114,9 +116,9 @@ legend{font:600 21px/1.2 Fredoka,sans-serif;float:left;width:100%}
 #trophies{padding-bottom:56px}#trophies>p{margin:6px 0 16px}
 #badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:12px}
 #badges>div{background:var(--panel);border-radius:20px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:15px}
-#badges b{font:600 19px/1.15 Fredoka,sans-serif;margin-top:6px}#badges>div:not(.got) .medal{background:light-dark(#cfdad6,#33494650);}#badges>div:not(.got) .medal path{fill:light-dark(#8fa39e,#7d938e)}
+#badges b{font:600 19px/1.15 Fredoka,sans-serif;margin-top:6px}#badges>div:not(.got) .medal{background:var(--p13);}#badges>div:not(.got) .medal path{fill:var(--p14)}
 .yes{margin-top:auto;font-weight:700;color:var(--teal)}.prog{margin-top:auto;width:100%;color:var(--soft);font-size:14px;padding-top:6px}
-.track{display:block;height:8px;border-radius:5px;background:light-dark(#d3dedb,#33494690);overflow:hidden;margin-bottom:3px}.track i{display:block;height:100%;background:var(--teal)}
+.track{display:block;height:8px;border-radius:5px;background:var(--p15);overflow:hidden;margin-bottom:3px}.track i{display:block;height:100%;background:var(--teal)}
 .medal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none;background:#ffd52e;box-shadow:inset 0 0 0 5px #00000018}.medal svg{width:46px;height:46px}.medal path{fill:#12302f}
 .medal.flame{background:#ff9a76}.medal.book{background:#f9c3d5}.medal.note{background:#b9d2ff}.medal.drop{background:#a9def0}.medal.gem{background:#d9c8f2}
 .confetti{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;pointer-events:none;z-index:9}
@@ -176,6 +178,7 @@ button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
   <button id="live">Start live camera</button>
   <button class="q" id="flip" hidden>Switch camera</button>
   <button class="q" id="stop" hidden>Stop</button>
+  <button class="q" id="askMoves">Ask a parent instead</button>
   <label class="btn q" id="filmLabel">Count from a video<input type="file" id="film" accept="video/*"></label>
  </div>
  <p class="note">Counting happens on this device. The video isn't sent anywhere or saved.</p>

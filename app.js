@@ -1,4 +1,5 @@
-{
+(() => {
+"use strict";
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
@@ -208,16 +209,16 @@ function card(c) {
   pic.append(el("div", { className: "pts" + (e.done ? " won" : ""), textContent: e.done ? `+${e.pts ?? Game.pointsOf(c)} points` : `${Game.pointsOf(c)} points` }));
   if (e.done) pic.append(el("div", { className: "stamp", textContent: "Done" }));
   let text;
-  if (c.type === "moves") text = `${Math.min(e.count || 0, c.goal)} of ${c.goal} ${MOVES[c.id].name.toLowerCase()}`;
+  if (c.type === "moves" && !e.asked) text = `${Math.min(e.count || 0, c.goal)} of ${c.goal} ${MOVES[c.id].name.toLowerCase()}`;
   else if (c.type === "listen" && !e.asked) text = `${playWhat(player())}: ${Math.floor((e.play?.secs || 0) / 60)} of ${c.minutes} minutes`;
   else text = e.asked ? "Waiting for a parent to approve." : e.note || c.ask;
-  if (e.by === "parent" && e.done) text = HOME || c.type === "approve" || c.type === "listen" ? "Approved by a parent." : "Marked done by a parent.";
+  if (e.by === "parent" && e.done) text = HOME || c.type !== "photo" ? "Approved by a parent." : "Marked done by a parent.";
   if (c.weekly && e.done) text += " This can be done again from Monday.";
   const box = (...x) => el("article", { className: "card" }, pic, el("div", {}, el("h3", { textContent: c.title }), el("p", { textContent: text }), ...x));
-  if (c.type === "approve" || (c.type === "listen" && e.asked) || (HOME && c.type === "photo" && (e.asked || e.done))) {
+  if (c.type === "approve" || ((c.type === "listen" || c.type === "moves") && e.asked) || (HOME && c.type === "photo" && (e.asked || e.done))) {
     if (e.done) return box();
     return box(e.asked
-      ? el("div", { className: "row end" }, el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents }), el("button", { type: "button", className: "q", textContent: "Not done yet", onclick: () => record(c.id, e.play ? { play: e.play } : {}, kid, d) }))
+      ? el("div", { className: "row end" }, el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents }), el("button", { type: "button", className: "q", textContent: "Not done yet", onclick: () => record(c.id, { ...(e.play ? { play: e.play } : {}), ...(e.count ? { count: e.count } : {}) }, kid, d) }))
       : el("button", { type: "button", textContent: "I've done it", onclick: () => record(c.id, { asked: true, by: "kid" }) }));
   }
   if (c.weekly && e.done) return box();
@@ -325,11 +326,16 @@ $("snap").onchange = e => addFiles(e.target);
 $("pick").onchange = e => addFiles(e.target);
 
 /* ---------- Exercises ---------- */
+// Older iPads and phones run the slower builds of the networks. Only the Home Screen version carries those.
+const FAST = !HOME || WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+const engine = f => FAST ? f : f.replace("_internal", "_nosimd_internal");
+const SLOWEST = 300; // ms for one look; counting was checked down to three looks a second
+const TOO_SLOW = "This device can't keep up with counting. Do your exercise, then tap “Ask a parent instead”.";
 let move = "situps", net = null, run = null, facing = "user", count = 0;
 function openMoves(c) {
   open = { c, kid }; move = c.id; count = entry(c.id).count || 0;
   $("moveTitle").textContent = c.title; $("how").textContent = MOVES[move].how; drawCount();
-  msg(""); $("moveDlg").showModal();
+  msg(keep.get("slow") ? TOO_SLOW : ""); $("moveDlg").showModal();
 }
 function drawCount() {
   $("big").textContent = count; $("moves").textContent = `${count} of ${open.c.goal}`;
@@ -348,7 +354,7 @@ async function getNet() {
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; msg(`Getting the motion counter ready: ${(got / 1e6).toFixed(1)} MB of the motion model.`); }
   const model = new Uint8Array(got); let o = 0; for (const p of parts) { model.set(p, o); o += p.length; }
   msg("Starting the motion counter.");
-  net = await Vision.PoseLandmarker.createFromOptions({ wasmLoaderPath: at("vision_wasm_internal.js"), wasmBinaryPath: at("vision_wasm_internal.wasm") },
+  net = await Vision.PoseLandmarker.createFromOptions({ wasmLoaderPath: at(engine("vision_wasm_internal.js")), wasmBinaryPath: at(engine("vision_wasm_internal.wasm")) },
     { baseOptions: { modelAssetBuffer: model, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 1 });
   return net;
 }
@@ -383,19 +389,23 @@ async function start(file) {
     stopRun();
     if (early && e.name === "NotAllowedError") msg(HOME ? "The camera isn't allowed yet. Tap Start again and choose Allow. If it doesn't ask, allow the camera for this app in the iPad's Settings." : "The camera isn't available here. Live counting doesn't work inside the Claude app, so open this page in Safari or Chrome and allow the camera. You can also record a video and use “Count from a video”.");
     else if (early) { keep.set("resume", ""); msg("No camera was found on this device. You can use “Count from a video” instead."); }
-    else { console.error(e); msg(file ? "That video couldn't be read. Try recording a new one." : "The motion counter couldn't start. Check the connection and try again."); }
+    else { console.error(e); msg(file ? "That video couldn't be read. Try recording a new one." : "The motion counter couldn't start. Check the connection and try again, or ask a parent instead."); }
   }
 }
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 function loop(me, n, v) {
-  const cv = $("cv"), g = cv.getContext("2d"); let last = -1;
+  const cv = $("cv"), g = cv.getContext("2d"), took = []; let last = -1;
   const step = () => {
     if (run !== me) return;
     requestAnimationFrame(step);
     if (v.readyState < 2 || v.currentTime === last) return;
     last = v.currentTime;
     const t = clock = Math.max(clock + 1, performance.now());
-    const W = v.videoWidth, H = v.videoHeight, pts = n.detectForVideo(v, t).landmarks[0];
+    const W = v.videoWidth, H = v.videoHeight, from = performance.now(), pts = n.detectForVideo(v, t).landmarks[0];
+    if (took.push(performance.now() - from) === 12) {
+      const slow = took.sort((a, b) => a - b)[6] > SLOWEST;
+      keep.set("slow", slow ? "1" : ""); if (slow) { stopRun(); msg(TOO_SLOW); return; }
+    }
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g.clearRect(0, 0, W, H);
     const r = me.counter.push(pts, W / H, me.url ? v.currentTime * 1000 : t);
@@ -431,6 +441,10 @@ function stopRun() {
   }
   $("stage").hidden = true; $("stop").hidden = $("flip").hidden = true; $("live").hidden = $("filmLabel").hidden = false; $("live").disabled = false;
 }
+$("askMoves").onclick = () => {
+  stopRun(); if (!entry(open.c.id, open.kid).done) record(open.c.id, { count, asked: true, by: "kid" }, open.kid);
+  $("moveDlg").close();
+};
 $("live").onclick = () => start();
 $("stop").onclick = stopRun;
 $("flip").onclick = () => { facing = facing === "user" ? "environment" : "user"; start(); };
@@ -460,7 +474,7 @@ async function getEars() {
   const at = f => new URL("sound/" + f, document.baseURI).href, res = await fetch(at("yamnet.bin"));
   if (!res.ok) throw new Error("sound model " + res.status);
   const model = new Uint8Array(await res.arrayBuffer());
-  ears = await Sound.AudioClassifier.createFromOptions({ wasmLoaderPath: at("audio_wasm_internal.js"), wasmBinaryPath: at("audio_wasm_internal.wasm") },
+  ears = await Sound.AudioClassifier.createFromOptions({ wasmLoaderPath: at(engine("audio_wasm_internal.js")), wasmBinaryPath: at(engine("audio_wasm_internal.wasm")) },
     { baseOptions: { modelAssetBuffer: model }, maxResults: -1 });
   return ears;
 }
@@ -498,7 +512,7 @@ async function startListening() {
     const early = !me.stream; stopListening();
     if (early && e.name === "NotAllowedError") heard(HOME ? "The microphone isn't allowed yet. Tap Start listening again and choose Allow. If it doesn't ask, allow the microphone for this app in the iPad's Settings." : "The microphone isn't available here. Listening doesn't work inside the Claude app, so open this page in Safari or Chrome and allow the microphone. You can also ask a parent to approve it.");
     else if (early) { keep.set("resume", ""); heard("No microphone was found on this device. You can ask a parent to approve it instead."); }
-    else { console.error(e); heard("Listening couldn't start. Check the connection and try again."); }
+    else { console.error(e); heard("Listening couldn't start. Check the connection and try again, or ask a parent instead."); }
   }
 }
 async function stayAwake() {
@@ -578,10 +592,10 @@ $("pinForm").onsubmit = async e => {
 function approvals() {
   const rows = waiting().map(({ e, c, k }) => {
     const day = e.date === today() ? "today" : new Date(e.date + "T12:00").toLocaleDateString(undefined, { weekday: "long" });
-    const act = (label, cls, data) => el("button", { type: "button", className: cls, textContent: label, onclick() { record(c.id, { by: "parent", ...(e.play ? { play: e.play } : {}), ...data }, k.id, e.date); refresh(); } });
+    const act = (label, cls, data) => el("button", { type: "button", className: cls, textContent: label, onclick() { record(c.id, { by: "parent", ...(e.play ? { play: e.play } : {}), ...(e.count ? { count: e.count } : {}), ...data }, k.id, e.date); refresh(); } });
     const pics = el("div", { className: "proof" });
     if (HOME && c.type === "photo") HOME.photos.get(idOf(c.id, k.id, e.date)).then(l => pics.append(...l.map((b, i) => { const u = URL.createObjectURL(b); return el("img", { src: u, alt: `${c.title}, photo ${i + 1}`, onload: () => URL.revokeObjectURL(u) }); }))).catch(() => {});
-    return el("div", { className: "ask" }, el("p", { textContent: `${k.name}: ${c.title}, ${day}${e.play ? `. Heard ${Math.floor(e.play.secs / 60)} minutes of music${["guitar", "piano"].includes(k.instrument) ? `, ${Math.floor(e.play.sure / 60)} of them clearly ${k.instrument}` : ""}` : ""}` }), pics,
+    return el("div", { className: "ask" }, el("p", { textContent: `${k.name}: ${c.title}, ${day}${e.play ? `. Heard ${Math.floor(e.play.secs / 60)} minutes of music${["guitar", "piano"].includes(k.instrument) ? `, ${Math.floor(e.play.sure / 60)} of them clearly ${k.instrument}` : ""}` : ""}${e.count ? `. The camera counted ${e.count} of ${c.goal}` : ""}` }), pics,
       el("div", { className: "row" }, act("Approve", "", { done: true }), act("Not yet", "q", { note: "A parent says this isn't finished yet." })));
   });
   return rows.length ? rows : [el("p", { textContent: "Nothing is waiting for you." })];
@@ -699,4 +713,4 @@ const hot = self.claude?.hot;
 hot?.snapshot?.(() => $("setupDlg").open ? { draft: [...$("form").querySelectorAll("input,textarea,select")].map(i => [i.id, i.value]) } : {});
 hot?.ready?.(d => { if (d?.draft) { const w = setInterval(() => { if (ready) { clearInterval(w); openSetup(d.draft); } }, 200); } });
 boot();
-}
+})();

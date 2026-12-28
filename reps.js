@@ -61,13 +61,14 @@
 
   // Counter for one exercise. push(points, aspect, ms) returns {count, counted, hint, pos}.
   function counter(kind, start) {
-    let count = start || 0, armed = false, last = null, since = 0, lastRep = -1e9, sm = null;
+    let count = start || 0, armed = false, last = null, since = 0, lastRep = -1e9, sm = null, before = null;
     return {
       get count() { return count; },
       push(pts, aspect, t) {
         if (!pts) { sm = null; last = null; return { count, counted: false, hint: "Nobody in view yet", pos: null }; }
         // Even out jitter, and undo the frame's shape so that angles are true.
-        const k = 0.6;
+        // A slow device looks less often, so the older look counts for less and one look has to be enough.
+        const gap = before == null ? 0 : t - before, k = gap > 70 ? 1 - Math.pow(0.4, gap / 67) : 0.6; before = t;
         sm = pts.map((q, i) => {
           const x = q.x * aspect, y = q.y, v = q.visibility == null ? 1 : q.visibility, o = sm && sm[i];
           return o ? { x: o.x + k * (x - o.x), y: o.y + k * (y - o.y), visibility: v } : { x, y, visibility: v };
@@ -75,7 +76,7 @@
         const r = READ[kind](sm);
         if (r.pos !== last) { last = r.pos; since = t; }
         let counted = false;
-        const held = t - since >= 60; // one stray frame is not a position
+        const held = t - since >= 60 || gap >= 160; // one stray frame is not a position
         if (held && r.pos === "a") armed = true;
         else if (held && r.pos === "b" && armed) {
           armed = false;

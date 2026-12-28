@@ -44,5 +44,5 @@
   });
   // When a new version has arrived, show it straight away, unless someone is in the middle of something.
   if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener("controllerchange", () => { if (!document.querySelector("dialog[open]")) location.reload(); }, { once: true });
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("nets")).catch(() => {});
 })(self);

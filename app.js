@@ -54,7 +54,8 @@ const today = () => dayKey(new Date());
 const idOf = (chore, k = kid, d = today()) => `${d}.${k}.${chore}`;
 const entry = (chore, k, d) => log.get(idOf(chore, k, d)) || Game.oldEntry(log.get(idOf("moves", k, d)), chore, set.chores.find(c => c.id === chore)?.goal) || {};
 // Where a chore stands now. A weekly extra stands on whichever day this week it was done or sent to a parent.
-const choreOf = id => set.chores.find(c => c.id === Game.baseOf(id));
+const choreOf = id => set.chores.find(c => c.id === Game.baseOf(id)) || (Game.baseOf(id) === "fight" ? Game.fightOf(set) : undefined);
+const isFight = id => Game.baseOf(id) === "fight";
 const doneOn = (c, k, d) => Game.isDone(c, id => entry(id, k, d));
 // A chore that repeats stands on the next time it can be done; `ids` are its times so far today.
 function standing(c, k = kid) {
@@ -79,7 +80,7 @@ function record(chore, data, k = kid, d = today()) {
   const id = idOf(chore, k, d), doc = { date: d, kid: k, chore, done: false, at: Date.now(), ...data };
   const old = entry(chore, k, d), before = scoreOf(k, d);
   if (!doc.asked) HOME?.photos.drop(id).catch(() => {}); // photos are only kept while a parent still has to see them
-  if (doc.done) doc.pts = old?.done && old.pts != null ? old.pts : Game.pointsOf(choreOf(chore));
+  if (doc.done) doc.pts = old?.done && old.pts != null ? old.pts : Game.pointsOf(choreOf(chore)) * (isFight(chore) ? -1 : 1);
   log.set(id, doc);
   const after = scoreOf(k, d); keepTally(k, d, after);
   draw(); save("log/" + id, doc);
@@ -110,7 +111,7 @@ function savePay(p) { pays.set(p.id, p); draw(); save("pay/" + p.id, p); }
 function drawBank() {
   const b = bankOf(kid), last = paysOf(kid).find(p => !p.undone);
   $("bank").hidden = false; $("bankWho").textContent = `${set.kids.find(k => k.id === kid).name}'s money`; $("bankNow").textContent = Game.dollars(b.cents);
-  $("bankNote").textContent = [b.left < 0 ? `Paid ${(-b.left).toLocaleString()} points ahead, so new points fill that first.` : `${b.left.toLocaleString()} points to cash in.`, worthOf(),
+  $("bankNote").textContent = [b.left < 0 ? `${(-b.left).toLocaleString()} points behind, so new points fill that first.` : `${b.left.toLocaleString()} points to cash in.`, worthOf(),
     last ? `Last paid ${Game.dollars(last.cents)} on ${new Date(last.at).toLocaleDateString(undefined, { month: "long", day: "numeric" })}.` : ""].filter(Boolean).join(" ");
 }
 const badgesOf = k => { const f = Game.facts(set, daysOf(k), set.kids.filter(x => x.id !== k).map(x => daysOf(x.id)), new Date()); return { f, list: Game.badges(f) }; };
@@ -139,7 +140,7 @@ function hideToast() { clearTimeout(toastOff); $("toast").hidden = true; documen
 // Good news from while this child wasn't looking, such as a parent's approval.
 function greet() {
   if (!ready || !cheersReady || document.hidden || document.querySelector("dialog[open]")) return;
-  const at = cheers.get(kid)?.at || 0, news = [...log.values()].filter(e => e.kid === kid && e.done && e.by === "parent" && e.at > at && choreOf(e.chore));
+  const at = cheers.get(kid)?.at || 0, news = [...log.values()].filter(e => e.kid === kid && e.done && e.by === "parent" && e.at > at && choreOf(e.chore) && !isFight(e.chore));
   const score = [...new Set(news.map(e => e.date))].map(d => scoreOf(kid, d).bonus && news.some(e => e.date === d) ? scoreOf(kid, d).bonus : 0).reduce((a, b) => a + b, 0);
   cheer(kid, { won: news.map(e => e.chore), gain: news.reduce((s, e) => s + (e.pts ?? 0), 0) + score, bonus: score });
 }
@@ -160,7 +161,7 @@ let span = ["week", "month", "year"].includes(keep.get("span")) ? keep.get("span
 function drawBoard() {
   const now = new Date(), p = Game.period(span, now), old = Game.period(span, now, 1), all = set.kids.map(k => ({ k, days: daysOf(k.id) }));
   const score = all.map(a => Game.total(a.days, p.days)), was = all.map(a => Game.total(a.days, old.days)), best = Math.max(...score), leaders = all.filter((_, i) => score[i] === best);
-  $("lead").textContent = !best ? `No points yet this ${span}` : leaders.length > 1 ? `It's a tie this ${span}` : `${leaders[0].k.name} leads this ${span} by ${(best - Math.max(...score.filter((_, i) => all[i] !== leaders[0]))).toLocaleString()} points`;
+  $("lead").textContent = score.every(v => !v) ? `No points yet this ${span}` : leaders.length > 1 ? `It's a tie this ${span}` : `${leaders[0].k.name} leads this ${span} by ${(best - Math.max(...score.filter((_, i) => all[i] !== leaders[0]))).toLocaleString()} points`;
   $("spans").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.span === span));
   $("scores").replaceChildren(...all.map((a, i) => el("div", { className: "score s" + i }, el("span", { className: "who" }, el("i"), a.k.name),
     el("span", { className: "num", textContent: score[i].toLocaleString() }), el("span", { className: "note", textContent: `Last ${span}: ${was[i].toLocaleString()}` }))));
@@ -170,12 +171,12 @@ function drawBoard() {
   $("plot").replaceChildren(el("div", { className: "grid" }, el("span", { textContent: max.toLocaleString() })), el("div", { className: "grid half" }, el("span", { textContent: (max / 2).toLocaleString() })),
     ...p.groups.map((g, i) => {
       const show = () => { $("read").textContent = say(i); }, b = el("button", { type: "button", onclick: show, onpointerenter: show, onfocus: show },
-        el("span", { className: "bars" }, ...vals[i].map((v, j) => { const x = el("i", { className: "s" + j }); x.style.height = v / max * 100 + "%"; return x; })), el("span", { textContent: g.label }));
+        el("span", { className: "bars" }, ...vals[i].map((v, j) => { const x = el("i", { className: "s" + j }); x.style.height = Math.max(0, v) / max * 100 + "%"; return x; })), el("span", { textContent: g.label }));
       b.setAttribute("aria-label", say(i)); return b;
     }));
-  const times = (a, id) => p.days.reduce((n, d) => n + Object.keys(a.days[d] || {}).filter(x => Game.baseOf(x) === id && a.days[d][x] > 0).length, 0), cell = (tag, t) => el(tag, { textContent: t });
+  const times = (a, id) => p.days.reduce((n, d) => n + Object.keys(a.days[d] || {}).filter(x => Game.baseOf(x) === id && (isFight(id) ? a.days[d][x] < 0 : a.days[d][x] > 0)).length, 0), cell = (tag, t) => el(tag, { textContent: t });
   $("versus").replaceChildren(el("thead", {}, el("tr", {}, cell("th", "Times done"), ...all.map(a => cell("th", a.k.name)))),
-    el("tbody", {}, ...[...set.chores, { id: "bonus", title: "All daily chores in a day" }].map(c => { const n = all.map(a => times(a, c.id)), hi = Math.max(...n); return el("tr", {}, cell("th", c.title), ...n.map(v => el("td", { textContent: v, className: v && v === hi && n.some(x => x < hi) ? "hi" : "" }))); })));
+    el("tbody", {}, ...[...set.chores, { id: "bonus", title: "All daily chores in a day" }, Game.fightOf(set)].map(c => { const n = all.map(a => times(a, c.id)), hi = Math.max(...n); return el("tr", {}, cell("th", c.title), ...n.map(v => el("td", { textContent: v, className: v && !isFight(c.id) && v === hi && n.some(x => x < hi) ? "hi" : "" }))); })));
 }
 function drawBadges() {
   const { f, list } = badgesOf(kid), name = set.kids.find(k => k.id === kid).name;
@@ -202,7 +203,7 @@ function draw() {
   const now = scoreOf(kid, today()), bonus = set.bonus ?? Game.BONUS;
   $("todayPts").textContent = `${Game.sum(now)} points today.${now.bonus || !bonus ? "" : ` Finish every daily chore for ${bonus} bonus points.`}`;
   $("cards").replaceChildren(...Game.daily(set).map(card));
-  const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawBank(); drawBoard(); drawBadges();
+  const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawFight(); drawBank(); drawBoard(); drawBadges();
   $("week").replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(n => {
     const d = daysAgo(n), due = Game.daily(set).filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => doneOn(c, kid, dayKey(d))).length;
     return el("div", { className: done === due.length ? "full" : "" },
@@ -210,6 +211,15 @@ function draw() {
       el("b", { className: "num", textContent: `${done}/${due.length}` }));
   }));
 }
+function drawFight() {
+  const c = Game.fightOf(set), { done, asked } = standing(c), off = -done.reduce((s, id) => s + (entry(id).pts ?? -c.points), 0);
+  $("fight").hidden = false; $("fightTitle").textContent = c.title;
+  $("fightNote").textContent = [done.length ? `${done.length === 1 ? "Once" : done.length + " times"} today: ${off} points taken off.` : `Takes off ${c.points} points each time, once a parent approves it.`,
+    asked.length ? `${asked.length === 1 ? "One is" : asked.length + " are"} waiting for a parent.` : ""].filter(Boolean).join(" ");
+  $("fightAsk").hidden = !asked.length;
+}
+$("fightAdd").onclick = () => record(standing(Game.fightOf(set)).id, { asked: true, by: "kid" });
+$("fightAsk").onclick = () => openParents();
 function repeatCard(c, pic) {
   const { e, done, asked } = standing(c), n = done.length, pts = done.reduce((s, id) => s + (entry(id).pts ?? Game.pointsOf(c)), 0);
   pic.append(el("div", { className: "pts" + (n ? " won" : ""), textContent: n ? `+${pts} points` : `${Game.pointsOf(c)} points` }));
@@ -615,7 +625,8 @@ function approvals() {
     const pics = el("div", { className: "proof" });
     if (HOME && c.type === "photo") HOME.photos.get(idOf(e.chore, k.id, e.date)).then(l => pics.append(...l.map((b, i) => { const u = URL.createObjectURL(b); return el("img", { src: u, alt: `${c.title}, photo ${i + 1}`, onload: () => URL.revokeObjectURL(u) }); }))).catch(() => {});
     return el("div", { className: "ask" }, el("p", { textContent: `${k.name}: ${c.title}, ${day}${c.repeat ? ` at ${new Date(e.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}${e.play ? `. Heard ${Math.floor(e.play.secs / 60)} minutes of music${["guitar", "piano"].includes(k.instrument) ? `, ${Math.floor(e.play.sure / 60)} of them clearly ${k.instrument}` : ""}` : ""}${e.count ? `. The camera counted ${e.count} of ${c.goal}` : ""}` }), pics,
-      el("div", { className: "row" }, act("Approve", "", { done: true }), act("Not yet", "q", { note: "A parent says this isn't finished yet." })));
+      el("div", { className: "row" }, ...(c.type === "penalty" ? [act(`Take off ${c.points} points`, "", { done: true }), act("Dismiss", "q", {})]
+        : [act("Approve", "", { done: true }), act("Not yet", "q", { note: "A parent says this isn't finished yet." })])));
   });
   return rows.length ? rows : [el("p", { textContent: "Nothing is waiting for you." })];
 }
@@ -661,10 +672,10 @@ function openSetup(draft) {
         : c.type === "listen" ? [field("Name", "t-" + c.id, c.title), field("Minutes of playing", "m-" + c.id, c.minutes, "input", "number")]
         : c.type === "approve" ? [field("Name", "t-" + c.id, c.title), field("What to do", "a-" + c.id, c.ask)]
         : [field("Name", "t-" + c.id, c.title), field("What photo to take", "a-" + c.id, c.ask), field("What done looks like, one point per line", "c-" + c.id, c.checks.join("\n"), "textarea")]))),
-    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every daily chore", "p-all", set.bonus ?? Game.BONUS, "input", "number"), field("Points that make one dollar", "p-rate", Game.rateOf(set), "input", "number"),
+    el("fieldset", {}, el("legend", { textContent: "Points" }), ...set.chores.map(c => field(c.title, "p-" + c.id, Game.pointsOf(c), "input", "number")), field("Bonus for finishing every daily chore", "p-all", set.bonus ?? Game.BONUS, "input", "number"), field("Fighting, points taken off each time", "p-fight", Game.fightOf(set).points, "input", "number"), field("Points that make one dollar", "p-rate", Game.rateOf(set), "input", "number"),
       el("p", { className: "note", textContent: "New values count from the next chore. Points already earned stay as they are. A new dollar rate counts for all points that aren't paid out yet." })),
     el("button", { type: "submit", textContent: "Save set-up" }),
-    el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...set.chores.map(c => {
+    el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...[...set.chores, Game.fightOf(set)].map(c => {
       if (c.repeat) {
         const count = el("span"), more = el("button", { type: "button", className: "q", textContent: "Add one" }), less = el("button", { type: "button", className: "q", textContent: "Take one off" });
         const show = () => { const n = standing(c).done.length; count.textContent = `${c.title}: ${n === 1 ? "once" : n ? n + " times" : "not yet"}`; less.disabled = !n; };
@@ -686,7 +697,7 @@ $("form").onsubmit = e => {
   const val = id => $(id).value.trim();
   const worth = (id, old) => { const v = val(id); return v === "" || !(Number(v) >= 0) ? old : Math.min(1000, Math.round(Number(v))); };
   set = {
-    v: set.v, rate: worth("p-rate", Game.rateOf(set)) || Game.rateOf(set), bonus: worth("p-all", set.bonus ?? Game.BONUS),
+    v: set.v, rate: worth("p-rate", Game.rateOf(set)) || Game.rateOf(set), bonus: worth("p-all", set.bonus ?? Game.BONUS), fight: worth("p-fight", Game.fightOf(set).points),
     kids: set.kids.map(k => ({ ...k, name: val("n-" + k.id) || k.name, instrument: $("i-" + k.id).value })),
     chores: set.chores.map(c => c.type === "moves"
       ? { ...c, goal: Math.max(1, Math.round(Number(val("g-" + c.id))) || c.goal) }

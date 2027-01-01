@@ -58,6 +58,8 @@
     return ids;
   }
   const isDone = (c, entryOf) => timesOf(c, entryOf).some(id => entryOf(id)?.done);
+  // Fighting takes points off. It is kept like a chore that repeats, but is never on the list of chores.
+  const fightOf = set => ({ id: "fight", type: "penalty", repeat: true, title: "Fighting", points: set.fight ?? 10 });
   const daily = set => set.chores.filter(c => !c.weekly);
   // The days of k's week so far, newest first.
   const weekSoFar = k => { const out = []; for (let d = date(k), a = monday(d); d >= a; d = plus(d, -1)) out.push(key(d)); return out; };
@@ -65,6 +67,8 @@
   function dayScore(set, entryOf, k) {
     const due = daily(set).filter(c => !c.since || c.since <= k), out = {};
     for (const c of set.chores) for (const id of timesOf(c, entryOf)) { const e = entryOf(id); out[id] = e?.done ? e.pts ?? pointsOf(c) : 0; }
+    const f = fightOf(set);
+    for (const id of timesOf(f, entryOf)) { const e = entryOf(id); out[id] = e?.done ? e.pts ?? -f.points : 0; }
     out.bonus = due.length && due.every(c => isDone(c, entryOf)) ? set.bonus ?? BONUS : 0;
     return out;
   }
@@ -98,8 +102,10 @@
   const dollars = cents => "$" + (cents / 100).toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function facts(set, days, rivals, now) {
-    const keys = Object.keys(days).filter(k => sum(days[k]) > 0).sort(), times = id => keys.filter(k => days[k][id] > 0).length;
-    const f = { points: total(days, keys), chores: 0, clean: 0, homework: times("homework"), music: times("music"), moves: keys.filter(k => THREE.every(([id]) => days[k][id] > 0)).length, full: times("bonus"), streak: 0, run: 0, musicWeek: 0, wins: 0 };
+    const keys = Object.keys(days).filter(k => Object.values(days[k]).some(p => p > 0)).sort(), times = id => keys.filter(k => days[k][id] > 0).length;
+    const earned = k => Object.values(days[k]).reduce((s, p) => s + Math.max(0, p), 0);
+    // points is what a child has; earned leaves out points taken off, so that an achievement is never lost again.
+    const f = { points: total(days, Object.keys(days)), earned: keys.reduce((s, k) => s + earned(k), 0), chores: 0, clean: 0, homework: times("homework"), music: times("music"), moves: keys.filter(k => THREE.every(([id]) => days[k][id] > 0)).length, full: times("bonus"), streak: 0, run: 0, musicWeek: 0, wins: 0 };
     const clean = ["room", "dishes", "litter", "stairs", "basement"], weeks = {};
     let prev = null, run = 0, all = 0;
     for (const k of keys) {
@@ -108,15 +114,15 @@
       const next = prev && key(plus(date(prev), 1)) === k;
       run = next ? run + 1 : 1; f.streak = Math.max(f.streak, run);
       all = days[k].bonus > 0 ? (next ? all + 1 : 1) : 0; f.run = Math.max(f.run, all);
-      const w = weeks[key(monday(date(k)))] ??= { music: 0, pts: 0 }; w.music += days[k].music > 0 ? 1 : 0; w.pts += sum(days[k]);
+      const w = weeks[key(monday(date(k)))] ??= { music: 0, pts: 0 }; w.music += days[k].music > 0 ? 1 : 0;
       f.musicWeek = Math.max(f.musicWeek, w.music); prev = k;
     }
     // The streak still going: it survives until a whole day is missed.
     const t = key(now), y = key(plus(date(t), -1)); f.current = prev === t || prev === y ? run : 0;
     const thisWeek = key(monday(date(t)));
     for (const [w, v] of Object.entries(weeks)) if (w < thisWeek) {
-      const list = Array.from({ length: 7 }, (_, i) => key(plus(date(w), i)));
-      if (rivals.length && rivals.every(r => total(r, list) < v.pts)) f.wins++;
+      const list = Array.from({ length: 7 }, (_, i) => key(plus(date(w), i))); v.pts = total(days, list);
+      if (rivals.length && v.pts > 0 && rivals.every(r => total(r, list) < v.pts)) f.wins++;
     }
     return f;
   }
@@ -129,9 +135,9 @@
     ["fit10", "Strong start", "Finish all three exercises on 10 days", "moves", 10, "bolt"], ["fit50", "Super athlete", "Finish all three exercises on 50 days", "moves", 50, "bolt"],
     ["clean25", "Sparkle squad", "Finish 25 cleaning chores", "clean", 25, "drop"],
     ["win1", "Week winner", "Win a week on points", "wins", 1, "cup"], ["win10", "Champion", "Win 10 weeks on points", "wins", 10, "cup"],
-    ["pts500", "500 club", "Earn 500 points", "points", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "points", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "points", 10000, "gem"]
+    ["pts500", "500 club", "Earn 500 points", "earned", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "earned", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "earned", 10000, "gem"]
   ].map(([id, name, how, fact, goal, icon]) => ({ id, name, how, fact, goal, icon }));
   const badges = f => BADGES.map(b => ({ ...b, now: Math.min(f[b.fact], b.goal), got: f[b.fact] >= b.goal }));
-  const api = { baseOf, timesOf, isDone, bank, pointsFor, dollars, rateOf, upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
+  const api = { fightOf, baseOf, timesOf, isDone, bank, pointsFor, dollars, rateOf, upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
   if (typeof module === "object" && module.exports) module.exports = api; else root.Game = api;
 })(typeof self === "object" ? self : this);

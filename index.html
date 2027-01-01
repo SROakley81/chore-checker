@@ -10,9 +10,9 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{--p0:#fff;--p1:#12302f;--p2:#4c6563;--p3:#ffd52e;--p4:#00695f;--p5:#fff;--p6:#c9331a;--p7:#d5dfdc;--p8:#eef5f2;--p9:#fff;--p10:#00907c;--p11:#d9482b;--p12:#0000000d;--p13:#cfdad6;--p14:#8fa39e;--p15:#d3dedb}
-@media(prefers-color-scheme:dark){:root{--p0:#12201f;--p1:#eef6f2;--p2:#a9c0bb;--p3:#f2c417;--p4:#5fd3c3;--p5:#07211e;--p6:#ff9079;--p7:#31474440;--p8:#1b2f2d;--p9:#2a0b04;--p10:#1fa394;--p11:#e0643f;--p12:#ffffff12;--p13:#33494650;--p14:#7d938e;--p15:#33494690}}
-:root{color-scheme:light dark;--bg:var(--p0);--ink:var(--p1);--soft:var(--p2);--sun:var(--p3);--teal:var(--p4);--onteal:var(--p5);--red:var(--p6);--line:var(--p7);--panel:var(--p8)}
+:root{--p0:#fff;--p1:#12302f;--p2:#4c6563;--p3:#ffd52e;--p4:#00695f;--p5:#fff;--p6:#c9331a;--p7:#fff;--p8:#d5dfdc;--p9:#eef5f2;--p10:#00907c;--p11:#d9482b;--p12:#0000000d;--p13:#cfdad6;--p14:#8fa39e;--p15:#d3dedb}
+@media(prefers-color-scheme:dark){:root{--p0:#12201f;--p1:#eef6f2;--p2:#a9c0bb;--p3:#f2c417;--p4:#5fd3c3;--p5:#07211e;--p6:#ff9079;--p7:#2a0b04;--p8:#31474440;--p9:#1b2f2d;--p10:#1fa394;--p11:#e0643f;--p12:#ffffff12;--p13:#33494650;--p14:#7d938e;--p15:#33494690}}
+:root{color-scheme:light dark;--bg:var(--p0);--ink:var(--p1);--soft:var(--p2);--sun:var(--p3);--teal:var(--p4);--onteal:var(--p5);--red:var(--p6);--onred:var(--p7);--line:var(--p8);--panel:var(--p9)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
@@ -35,6 +35,7 @@ button:disabled{opacity:.5;cursor:default}
 .sum{padding-block:22px 16px}
 #extra{margin-top:30px}#extra h2{font-size:24px}#extra p{margin:6px 0 14px}
 #bank{display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;background:var(--panel);border-radius:22px;padding:14px 20px;margin-bottom:18px}#bank div{display:grid}#bank .num{font-size:38px;color:var(--teal)}#bank p{margin:0;flex:1 1 240px}
+#fight{margin-top:30px;border:2px solid var(--red);border-radius:22px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}#fight>div:first-child{flex:1 1 260px}#fight h2{font-size:24px}#fight p{margin-top:6px}#fight .row{flex:0 1 auto}#fightAdd{background:var(--red);color:var(--onred)}
 .row.pay{align-items:end}
 .sum h2{font-size:clamp(28px,7vw,42px)}
 #cards,#extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
@@ -54,7 +55,7 @@ button:disabled{opacity:.5;cursor:default}
 #week .num{font-size:20px;display:block}
 #week span{font-size:14px}
 .note{color:var(--soft);font-size:15px}
-#warn{background:var(--red);color:var(--p9);padding-block:10px}
+#warn{background:var(--red);color:var(--p7);padding-block:10px}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(720px,100vw);max-width:none;max-height:100dvh;border-radius:24px}
 dialog::backdrop{background:#0b1a19cc}
 @media(max-width:760px){dialog{width:100vw;height:100dvh;border-radius:0;margin:0}}
@@ -143,6 +144,7 @@ button,.tab,.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
  <section id="bank" hidden><div><b id="bankWho"></b><span class="num" id="bankNow"></span></div><p id="bankNote"></p></section>
  <section id="cards"></section>
  <section id="extra" hidden><h2>Weekly extras</h2><p>Optional, for more points. Each one counts once a week.</p><div id="extras"></div></section>
+ <section id="fight" hidden><div><h2 id="fightTitle"></h2><p id="fightNote" aria-live="polite"></p></div><div class="row"><button type="button" id="fightAsk" class="q">Approve (parent)</button><button type="button" id="fightAdd">Report fighting</button></div></section>
  <section id="board">
   <h2 id="lead">Scoreboard</h2>
   <div id="spans" role="group" aria-label="Scoreboard period"><button type="button" data-span="week">Week</button><button type="button" data-span="month">Month</button><button type="button" data-span="year">Year</button></div>

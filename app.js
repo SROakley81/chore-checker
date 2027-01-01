@@ -9,7 +9,7 @@ const START = Game.upgrade({
   chores: [
     { id: "room", type: "photo", pic: "bed", title: "Clean room", ask: "Take one photo from the doorway and one of the bed and floor.",
       checks: ["The floor is clear of clothes, toys and rubbish", "The bed is made", "Desk and dresser tops are tidy"] },
-    { id: "dishes", type: "photo", pic: "plate", title: "Clean dinner dishes", ask: "Take a photo of the sink and one of the counter.",
+    { id: "dishes", type: "photo", pic: "plate", title: "Clean dishes", ask: "Take a photo of the sink and one of the counter.",
       checks: ["The sink is empty of dishes and food", "No dirty dishes are left on the counter or stove", "The counter is wiped clean"] },
     { id: "litter", type: "photo", pic: "cat", title: "Clean litter box", ask: "Take a photo looking straight down into the box.",
       checks: ["No clumps or waste are left in the litter", "There is enough litter to cover the bottom", "The floor around the box is swept"] },
@@ -54,9 +54,16 @@ const today = () => dayKey(new Date());
 const idOf = (chore, k = kid, d = today()) => `${d}.${k}.${chore}`;
 const entry = (chore, k, d) => log.get(idOf(chore, k, d)) || Game.oldEntry(log.get(idOf("moves", k, d)), chore, set.chores.find(c => c.id === chore)?.goal) || {};
 // Where a chore stands now. A weekly extra stands on whichever day this week it was done or sent to a parent.
+const choreOf = id => set.chores.find(c => c.id === Game.baseOf(id));
+const doneOn = (c, k, d) => Game.isDone(c, id => entry(id, k, d));
+// A chore that repeats stands on the next time it can be done; `ids` are its times so far today.
 function standing(c, k = kid) {
-  if (c.weekly) for (const is of ["done", "asked"]) for (const d of Game.weekSoFar(today())) { const e = entry(c.id, k, d); if (e[is]) return { e, d }; }
-  return { e: entry(c.id, k), d: today() };
+  if (c.repeat) {
+    const ids = Game.timesOf(c, id => entry(id, k)), open = ids.find(id => !entry(id, k).done && !entry(id, k).asked) || `${c.id}-${ids.length + 1}`;
+    return { e: entry(open, k), d: today(), id: open, ids, done: ids.filter(id => entry(id, k).done), asked: ids.filter(id => entry(id, k).asked && !entry(id, k).done) };
+  }
+  if (c.weekly) for (const is of ["done", "asked"]) for (const d of Game.weekSoFar(today())) { const e = entry(c.id, k, d); if (e[is]) return { e, d, id: c.id }; }
+  return { e: entry(c.id, k), d: today(), id: c.id };
 }
 const warn = t => { $("warn").hidden = !t; $("warnText").textContent = t || ""; };
 
@@ -72,7 +79,7 @@ function record(chore, data, k = kid, d = today()) {
   const id = idOf(chore, k, d), doc = { date: d, kid: k, chore, done: false, at: Date.now(), ...data };
   const old = entry(chore, k, d), before = scoreOf(k, d);
   if (!doc.asked) HOME?.photos.drop(id).catch(() => {}); // photos are only kept while a parent still has to see them
-  if (doc.done) doc.pts = old?.done && old.pts != null ? old.pts : Game.pointsOf(set.chores.find(c => c.id === chore));
+  if (doc.done) doc.pts = old?.done && old.pts != null ? old.pts : Game.pointsOf(choreOf(chore));
   log.set(id, doc);
   const after = scoreOf(k, d); keepTally(k, d, after);
   draw(); save("log/" + id, doc);
@@ -115,7 +122,8 @@ function cheer(k, { won, gain, bonus }) {
   if (!won.length && !fresh.length) return;
   const doc = { badges: [...new Set([...(seen.badges || []), ...list.map(b => b.id)])], at: Date.now() };
   cheers.set(k, doc); save("cheer/" + k, doc);
-  const name = set.kids.find(x => x.id === k).name, titles = won.map(id => set.chores.find(c => c.id === id)?.title).filter(Boolean);
+  const name = set.kids.find(x => x.id === k).name, all = won.map(id => choreOf(id)?.title).filter(Boolean),
+    titles = [...new Set(all)].map(t => { const n = all.filter(x => x === t).length; return n > 1 ? `${t} (${n} times)` : t; });
   const host = [...document.querySelectorAll("dialog[open]")].pop() || document.body, t = $("toast");
   t.replaceChildren(
     el("div", { className: "num gain", textContent: gain > 0 ? `+${gain} points` : fresh.length > 1 ? "New achievements" : "New achievement" }),
@@ -131,7 +139,7 @@ function hideToast() { clearTimeout(toastOff); $("toast").hidden = true; documen
 // Good news from while this child wasn't looking, such as a parent's approval.
 function greet() {
   if (!ready || !cheersReady || document.hidden || document.querySelector("dialog[open]")) return;
-  const at = cheers.get(kid)?.at || 0, news = [...log.values()].filter(e => e.kid === kid && e.done && e.by === "parent" && e.at > at && set.chores.some(c => c.id === e.chore));
+  const at = cheers.get(kid)?.at || 0, news = [...log.values()].filter(e => e.kid === kid && e.done && e.by === "parent" && e.at > at && choreOf(e.chore));
   const score = [...new Set(news.map(e => e.date))].map(d => scoreOf(kid, d).bonus && news.some(e => e.date === d) ? scoreOf(kid, d).bonus : 0).reduce((a, b) => a + b, 0);
   cheer(kid, { won: news.map(e => e.chore), gain: news.reduce((s, e) => s + (e.pts ?? 0), 0) + score, bonus: score });
 }
@@ -165,7 +173,7 @@ function drawBoard() {
         el("span", { className: "bars" }, ...vals[i].map((v, j) => { const x = el("i", { className: "s" + j }); x.style.height = v / max * 100 + "%"; return x; })), el("span", { textContent: g.label }));
       b.setAttribute("aria-label", say(i)); return b;
     }));
-  const times = (a, id) => p.days.filter(d => a.days[d]?.[id] > 0).length, cell = (tag, t) => el(tag, { textContent: t });
+  const times = (a, id) => p.days.reduce((n, d) => n + Object.keys(a.days[d] || {}).filter(x => Game.baseOf(x) === id && a.days[d][x] > 0).length, 0), cell = (tag, t) => el(tag, { textContent: t });
   $("versus").replaceChildren(el("thead", {}, el("tr", {}, cell("th", "Times done"), ...all.map(a => cell("th", a.k.name)))),
     el("tbody", {}, ...[...set.chores, { id: "bonus", title: "All daily chores in a day" }].map(c => { const n = all.map(a => times(a, c.id)), hi = Math.max(...n); return el("tr", {}, cell("th", c.title), ...n.map(v => el("td", { textContent: v, className: v && v === hi && n.some(x => x < hi) ? "hi" : "" }))); })));
 }
@@ -189,23 +197,33 @@ function draw() {
   if (!ready) return;
   const n = waiting().length;
   $("openSetup").textContent = n ? `Parents: ${n} to approve` : "Parents";
-  const left = Game.daily(set).filter(c => !entry(c.id).done).length, name = set.kids.find(k => k.id === kid).name;
+  const left = Game.daily(set).filter(c => !doneOn(c)).length, name = set.kids.find(k => k.id === kid).name;
   $("headline").textContent = left === 0 ? `All done today, ${name}!` : `${name} has ${left} ${left === 1 ? "chore" : "chores"} left`;
   const now = scoreOf(kid, today()), bonus = set.bonus ?? Game.BONUS;
   $("todayPts").textContent = `${Game.sum(now)} points today.${now.bonus || !bonus ? "" : ` Finish every daily chore for ${bonus} bonus points.`}`;
   $("cards").replaceChildren(...Game.daily(set).map(card));
   const extras = set.chores.filter(c => c.weekly); $("extra").hidden = !extras.length; $("extras").replaceChildren(...extras.map(card)); drawBank(); drawBoard(); drawBadges();
   $("week").replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(n => {
-    const d = daysAgo(n), due = Game.daily(set).filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => entry(c.id, kid, dayKey(d)).done).length;
+    const d = daysAgo(n), due = Game.daily(set).filter(c => !c.since || c.since <= dayKey(d)), done = due.filter(c => doneOn(c, kid, dayKey(d))).length;
     return el("div", { className: done === due.length ? "full" : "" },
       el("span", { textContent: n ? d.toLocaleDateString(undefined, { weekday: "short" }) : "Today" }),
       el("b", { className: "num", textContent: `${done}/${due.length}` }));
   }));
 }
+function repeatCard(c, pic) {
+  const { e, done, asked } = standing(c), n = done.length, pts = done.reduce((s, id) => s + (entry(id).pts ?? Game.pointsOf(c)), 0);
+  pic.append(el("div", { className: "pts" + (n ? " won" : ""), textContent: n ? `+${pts} points` : `${Game.pointsOf(c)} points` }));
+  if (n) pic.append(el("div", { className: "stamp", textContent: n > 1 ? `Done ${n} times` : "Done" }));
+  const text = [asked.length ? `${asked.length === 1 ? "One is" : asked.length + " are"} waiting for a parent to approve.` : "", e.note || "", n ? `Each time earns ${Game.pointsOf(c)} points.` : ""].filter(Boolean).join(" ") || c.ask;
+  return el("article", { className: "card" }, pic, el("div", {}, el("h3", { textContent: c.title }), el("p", { textContent: text }), el("div", { className: "row end" },
+    ...(asked.length ? [el("button", { type: "button", textContent: "Approve (parent)", onclick: openParents })] : []),
+    el("button", { type: "button", className: n || asked.length ? "q" : "", textContent: e.at ? "Try again" : n || asked.length ? "Do it again" : "Show my work", onclick: () => openPhoto(c) }))));
+}
 function card(c) {
   const { e, d } = standing(c), pic = el("div", { className: "pic" }), [bg, art] = PIC[c.type === "listen" && player().instrument === "guitar" ? "guitar" : c.pic] || PIC.plate;
   pic.style.background = bg;
   pic.innerHTML = `<svg viewBox="0 0 300 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${art}</svg>`;
+  if (c.repeat) return repeatCard(c, pic);
   pic.append(el("div", { className: "pts" + (e.done ? " won" : ""), textContent: e.done ? `+${e.pts ?? Game.pointsOf(c)} points` : `${Game.pointsOf(c)} points` }));
   if (e.done) pic.append(el("div", { className: "stamp", textContent: "Done" }));
   let text;
@@ -283,9 +301,9 @@ Reply with only this JSON:
 }
 $("check").onclick = async () => {
   if (HOME) {
-    const { c, kid: who } = open;
-    try { await HOME.photos.put(idOf(c.id, who), shots.map(s => s.blob)); } catch { say("The photos couldn't be kept. Try fewer photos."); return; }
-    record(c.id, { asked: true, by: "kid" }, who); $("photoDlg").close(); return;
+    const { c, kid: who } = open, { id } = standing(c, who);
+    try { await HOME.photos.put(idOf(id, who), shots.map(s => s.blob)); } catch { say("The photos couldn't be kept. Try fewer photos."); return; }
+    record(id, { asked: true, by: "kid" }, who); $("photoDlg").close(); return;
   }
   if (asking) { asking.abort(); return; }
   if (!sample) { say("Photo checking isn't available here. Sign in to Claude and open this page again."); return; }
@@ -319,8 +337,9 @@ function judge(c, who, r) {
         el("b", { textContent: x.answer === "yes" ? "Yes" : x.answer === "no" ? "Not yet" : "Can't tell" }),
         el("span", {}, x.text, el("small", { textContent: x.why })))))]
       : [el("p", { textContent: String(r.photo_problem || "Make sure the whole area is in the picture and well lit.") })]));
-  if (!done && standing(c, who).e.done) return; // a second look never takes away a finished chore
-  record(c.id, { done, by: "photo", note: done ? "Checked from your photos." : usable ? bad.why || bad.text : "Needs a clearer photo." }, who);
+  const { e: now, id } = standing(c, who);
+  if (!done && now.done) return; // a second look never takes away a finished chore
+  record(id, { done, by: "photo", note: done ? "Checked from your photos." : usable ? bad.why || bad.text : "Needs a clearer photo." }, who);
 }
 $("snap").onchange = e => addFiles(e.target);
 $("pick").onchange = e => addFiles(e.target);
@@ -566,7 +585,7 @@ document.addEventListener("visibilitychange", () => {
 
 /* ---------- Parents: a PIN, then approvals and set-up ---------- */
 // The PIN keeps kids out of this screen. It isn't strong security: anyone signed in to the owner's account could get round it.
-const waiting = () => [...log.values()].filter(e => e.asked && !e.done).map(e => ({ e, c: set.chores.find(c => c.id === e.chore), k: set.kids.find(k => k.id === e.kid) })).filter(x => x.c && x.k)
+const waiting = () => [...log.values()].filter(e => e.asked && !e.done).map(e => ({ e, c: choreOf(e.chore), k: set.kids.find(k => k.id === e.kid) })).filter(x => x.c && x.k)
   .sort((a, b) => a.e.at - b.e.at);
 const digest = async pin => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chore-checker:" + pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
 let tries = 0, waitUntil = 0;
@@ -592,10 +611,10 @@ $("pinForm").onsubmit = async e => {
 function approvals() {
   const rows = waiting().map(({ e, c, k }) => {
     const day = e.date === today() ? "today" : new Date(e.date + "T12:00").toLocaleDateString(undefined, { weekday: "long" });
-    const act = (label, cls, data) => el("button", { type: "button", className: cls, textContent: label, onclick() { record(c.id, { by: "parent", ...(e.play ? { play: e.play } : {}), ...(e.count ? { count: e.count } : {}), ...data }, k.id, e.date); refresh(); } });
+    const act = (label, cls, data) => el("button", { type: "button", className: cls, textContent: label, onclick() { record(e.chore, { by: "parent", ...(e.play ? { play: e.play } : {}), ...(e.count ? { count: e.count } : {}), ...data }, k.id, e.date); refresh(); } });
     const pics = el("div", { className: "proof" });
-    if (HOME && c.type === "photo") HOME.photos.get(idOf(c.id, k.id, e.date)).then(l => pics.append(...l.map((b, i) => { const u = URL.createObjectURL(b); return el("img", { src: u, alt: `${c.title}, photo ${i + 1}`, onload: () => URL.revokeObjectURL(u) }); }))).catch(() => {});
-    return el("div", { className: "ask" }, el("p", { textContent: `${k.name}: ${c.title}, ${day}${e.play ? `. Heard ${Math.floor(e.play.secs / 60)} minutes of music${["guitar", "piano"].includes(k.instrument) ? `, ${Math.floor(e.play.sure / 60)} of them clearly ${k.instrument}` : ""}` : ""}${e.count ? `. The camera counted ${e.count} of ${c.goal}` : ""}` }), pics,
+    if (HOME && c.type === "photo") HOME.photos.get(idOf(e.chore, k.id, e.date)).then(l => pics.append(...l.map((b, i) => { const u = URL.createObjectURL(b); return el("img", { src: u, alt: `${c.title}, photo ${i + 1}`, onload: () => URL.revokeObjectURL(u) }); }))).catch(() => {});
+    return el("div", { className: "ask" }, el("p", { textContent: `${k.name}: ${c.title}, ${day}${c.repeat ? ` at ${new Date(e.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}${e.play ? `. Heard ${Math.floor(e.play.secs / 60)} minutes of music${["guitar", "piano"].includes(k.instrument) ? `, ${Math.floor(e.play.sure / 60)} of them clearly ${k.instrument}` : ""}` : ""}${e.count ? `. The camera counted ${e.count} of ${c.goal}` : ""}` }), pics,
       el("div", { className: "row" }, act("Approve", "", { done: true }), act("Not yet", "q", { note: "A parent says this isn't finished yet." })));
   });
   return rows.length ? rows : [el("p", { textContent: "Nothing is waiting for you." })];
@@ -646,6 +665,13 @@ function openSetup(draft) {
       el("p", { className: "note", textContent: "New values count from the next chore. Points already earned stay as they are. A new dollar rate counts for all points that aren't paid out yet." })),
     el("button", { type: "submit", textContent: "Save set-up" }),
     el("fieldset", {}, el("legend", { textContent: `Correct today for ${name}` }), ...set.chores.map(c => {
+      if (c.repeat) {
+        const count = el("span"), more = el("button", { type: "button", className: "q", textContent: "Add one" }), less = el("button", { type: "button", className: "q", textContent: "Take one off" });
+        const show = () => { const n = standing(c).done.length; count.textContent = `${c.title}: ${n === 1 ? "once" : n ? n + " times" : "not yet"}`; less.disabled = !n; };
+        more.onclick = () => { const s = standing(c); record(s.asked[0] || s.id, { done: true, by: "parent" }); show(); refresh(); };
+        less.onclick = () => { record(standing(c).done.pop(), { done: false, by: "parent", note: "A parent asked for another look." }); show(); refresh(); };
+        show(); return el("div", { className: "today" }, count, el("div", { className: "tools" }, less, more));
+      }
       const b = el("button", { type: "button", className: "q" }), row = el("div", { className: "today" }, el("span", { textContent: c.title }), b);
       const show = () => { b.textContent = standing(c).e.done ? "Undo done" : "Mark done"; };
       b.onclick = () => { const { e, d } = standing(c); record(c.id, e.done ? { done: false, by: "parent", note: "A parent asked for another look." } : { ...(e.count ? { count: e.count } : {}), ...(e.play ? { play: e.play } : {}), done: true, by: "parent" }, kid, d); show(); refresh(); };

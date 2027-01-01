@@ -28,8 +28,15 @@
       v = l.v; if (chores.some(c => c.id === l.chore.id)) continue;
       chores.splice(chores.findIndex(c => c.id === l.after) + 1 || chores.length, 0, l.chore);
     }
+    const was = s.v || 1, each = (id, f) => { const i = chores.findIndex(c => c.id === id); if (i >= 0) chores[i] = { ...chores[i], ...f(chores[i]) }; };
     // Version 3 also shortened music from 30 to 20 minutes. A time a parent chose is left alone.
-    return { ...s, v, chores: (s.v || 1) < 3 ? chores.map(c => c.id === "music" && c.minutes === 30 ? { ...c, minutes: 20 } : c) : chores };
+    if (was < 3) each("music", c => c.minutes === 30 ? { minutes: 20 } : {});
+    // Version 5: feeding the dogs is worth five cents, and dishes count every time they are done.
+    if (was < 5) {
+      each("dogs", () => ({ points: Math.max(1, Math.round(rateOf(s) / 20)) }));
+      each("dishes", c => ({ repeat: true, ...(c.title === "Clean dinner dishes" ? { title: "Clean dishes" } : {}) }));
+    }
+    return { ...s, v: Math.max(v, 5), chores };
   }
   const threeMoves = set => ({ ...set, chores: set.chores.flatMap(c => c.type === "moves" && c.goals
     ? THREE.map(([id, title, goal], i) => ({ id, type: "moves", pic: id, title, goal: c.goals[id] ?? goal, points: third(c.points ?? 30, i), ...(c.since ? { since: c.since } : {}) })) : [c]) });
@@ -44,14 +51,21 @@
     return { ...rest, ...Object.fromEntries(THREE.map(([id], i) => [id, third(moves, i)])) };
   }
 
+  // A chore that repeats keeps each time as its own result: dishes, dishes-2, dishes-3.
+  const baseOf = id => id.replace(/-\d+$/, "");
+  function timesOf(c, entryOf) {
+    const ids = [c.id]; if (c.repeat) while (Object.keys(entryOf(`${c.id}-${ids.length + 1}`) || {}).length) ids.push(`${c.id}-${ids.length + 1}`);
+    return ids;
+  }
+  const isDone = (c, entryOf) => timesOf(c, entryOf).some(id => entryOf(id)?.done);
   const daily = set => set.chores.filter(c => !c.weekly);
   // The days of k's week so far, newest first.
   const weekSoFar = k => { const out = []; for (let d = date(k), a = monday(d); d >= a; d = plus(d, -1)) out.push(key(d)); return out; };
   // One day's points. The bonus is for finishing every daily chore on the list that day.
   function dayScore(set, entryOf, k) {
     const due = daily(set).filter(c => !c.since || c.since <= k), out = {};
-    for (const c of set.chores) { const e = entryOf(c.id); out[c.id] = e?.done ? e.pts ?? pointsOf(c) : 0; }
-    out.bonus = due.length && due.every(c => entryOf(c.id)?.done) ? set.bonus ?? BONUS : 0;
+    for (const c of set.chores) for (const id of timesOf(c, entryOf)) { const e = entryOf(id); out[id] = e?.done ? e.pts ?? pointsOf(c) : 0; }
+    out.bonus = due.length && due.every(c => isDone(c, entryOf)) ? set.bonus ?? BONUS : 0;
     return out;
   }
 
@@ -90,7 +104,7 @@
     let prev = null, run = 0, all = 0;
     for (const k of keys) {
       const did = Object.entries(days[k]).filter(([id, p]) => id !== "bonus" && p > 0);
-      f.chores += did.length; f.clean += did.filter(([id]) => clean.includes(id)).length;
+      f.chores += did.length; f.clean += did.filter(([id]) => clean.includes(baseOf(id))).length;
       const next = prev && key(plus(date(prev), 1)) === k;
       run = next ? run + 1 : 1; f.streak = Math.max(f.streak, run);
       all = days[k].bonus > 0 ? (next ? all + 1 : 1) : 0; f.run = Math.max(f.run, all);
@@ -118,6 +132,6 @@
     ["pts500", "500 club", "Earn 500 points", "points", 500, "gem"], ["pts2500", "2,500 club", "Earn 2,500 points", "points", 2500, "gem"], ["pts10000", "10,000 club", "Earn 10,000 points", "points", 10000, "gem"]
   ].map(([id, name, how, fact, goal, icon]) => ({ id, name, how, fact, goal, icon }));
   const badges = f => BADGES.map(b => ({ ...b, now: Math.min(f[b.fact], b.goal), got: f[b.fact] >= b.goal }));
-  const api = { bank, pointsFor, dollars, rateOf, upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
+  const api = { baseOf, timesOf, isDone, bank, pointsFor, dollars, rateOf, upgrade, oldEntry, split, daily, weekSoFar, POINTS, BONUS, pointsOf, dayScore, period, total, sum, facts, badges, key };
   if (typeof module === "object" && module.exports) module.exports = api; else root.Game = api;
 })(typeof self === "object" ? self : this);
